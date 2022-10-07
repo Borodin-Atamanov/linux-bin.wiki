@@ -1,0 +1,56 @@
+== Получить все файлы из репозитария ==
+Получить только последнюю версию правок в текущую папку
+*git clone --verbose --progress --depth 1 https://github.com/vkinelru/3d.git .
+*git clone --verbose --progress --depth 1 https://github.com/Borodin-Atamanov/linux-bin.git .
+*git clone --verbose --progress --depth 1 https://github.com/Borodin-Atamanov/PashaCoin.git .
+*git clone --verbose --progress --depth 1 https://github.com/Borodin-Atamanov/free-wallpappers-16x9.git .
+*git clone --verbose --progress --depth 1 https://github.com/Borodin-Atamanov/dynamic-multi-landing-page.git .
+
+Получить все версии
+*git clone --verbose --progress https://github.com/Borodin-Atamanov/pytest.git
+*git clone --verbose --progress https://github.com/Borodin-Atamanov/ai_csv_translator.git
+
+== Перезаписать все файлы в заданной папке из репозитария ==
+<pre><nowiki>
+GIT_DIR="/home/i/git/";
+mkdir -pv "${GIT_DIR}";
+cd "${GIT_DIR}";
+git clone https://github.com/Borodin-Atamanov/linux-bin.git
+cd linux-bin;
+git status --verbose
+git fetch --all --verbose --progress
+git reset --hard origin/master
+git status --verbose
+</nowiki></pre>
+
+== Чтобы не вводить пароль в консоли каждый раз или при использовании приватного репозитария ==
+*git config user.name Borodin-Atamanov
+*git config user.email github@Borodin-Atamanov.ru
+* git remote set-url origin https://Borodin-Atamanov:Ashluhavarekamiresuchko1984@github.com/Borodin-Atamanov/$(basename `git rev-parse --show-toplevel`)
+
+== Сохранить локальные изменения в файлах в удалённый репозитарий ==
+(Спросит имя пользователя и пароль, если они не заданы)
+*git status --verbose
+*git add --verbose --all
+*git commit --message="comment" --verbose
+*git push --verbose
+*git status --verbose
+
+Одной командой:
+*git pull --verbose; git add --verbose --all; git commit --allow-empty-message --verbose; git push --verbose;
+*time (git pull --verbose; git add --verbose --all; git commit --allow-empty-message --message=$(date "+%F_%H-%M-%S") --verbose; git push --verbose;)
+
+
+=== Использовать токены вместо пароля на Github ===
+*Сгенерировать новый токен, задав ему минимальные привилегии и минимальное время, которое нужно
+https://github.com/settings/tokens/new
+*Использовать вместо пароля при доступе через git
+
+[[Категория: Как]] 
+[[Категория: Linux]] 
+[[Категория: Git]] 
+[[Категория: Консоль]] 
+[[Категория: Github.com]] 
+[[Категория: Github]] 
+[[Категория: Репозитарий]] 
+[[Категория: console]]
