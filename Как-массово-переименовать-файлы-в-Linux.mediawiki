@@ -1,0 +1,407 @@
+__TOC__
+
+= Скопировать =
+== Скопировать файлы рекурсивно, вместо записи создавая жёсткие ссылки на каждый файл ==
+*mkdir -pv "../hard-links-copy"; cp --interactive --archive --link --dereference --recursive --strip-trailing-slashes --verbose . "../hard-links-copy/"; mv -v "../hard-links-copy" "hard-links-copy";
+*cp --interactive --archive --link --dereference --recursive --strip-trailing-slashes --verbose FROMDIR TODIR
+
+= Переименовать файлы =
+== Записать имена файлов в текстовый файл, после изменения этого файла изменить имена файлов ==
+Прикольно сделать такой скрипт, который запоминает порядок следования файлов, позволяет изменять файловую структуру (файлы и папки) редактируя этот текстовый файл.
+=== edir ===
+Редактировать имена файлов как текст в редакторе kate (почему-то не работает рекурсивно!)
+*export EDITOR="/usr/bin/kate"; edir --all --no-trash  --no-git --suffix=".txt"
+https://github.com/bulletmark/edir
+
+== Добавить префикс к именам файлов ==
+Добавить префекс "20" ко всем именам  файлов
+*sleep 1; find .  -type f -maxdepth 1 -print0 | xargs -0n 1 bash -c 'preffix="20"; f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); n="$preffix$n"; n=$(dirname "$0")/$n; if [ "$f" != "$n" ]; then mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>anti.mv; else echo "  -- skipping \"$f\"" >/dev/null; fi; chmod +x anti.mv; '
+
+== Добавить постфикс к именам файлов ==
+Добавить постфикс "-a" ко всем именам  файлов
+*sleep 1; find .  -type f -maxdepth 1 -print0 | xargs -0n 1 bash -c 'postffix="-a"; f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); extension="${n##*.}"; namewoextension="${n%.*}"; n="${namewoextension}$postffix.${extension}"; n=$(dirname "$0")/$n; if [ "$f" != "$n" ]; then mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>anti.mv; else echo "  -- skipping \"$f\"" >/dev/null; fi; chmod +x anti.mv; '
+
+== Удалить несколько символов из начала и несколько символов из конца имени файла ==
+*Почти работает, добавляет лишнее расширение
+echo 'Отрицательный $offset отрезает от конца, положительный - от начала'; >/dev/null; find . -type f -maxdepth 1 -print0 | xargs -0n 1 bash -c 'f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); extension="${n##*.}"; namewoextension="${n%.*}"; offset=-9; namewoextension=${n:($offset)}; n="${namewoextension}.${extension}"; n=$(dirname "$0")/$n; if [ "$f" != "$n" ]; then mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>anti.mv; else echo " -- skipping \"$f\"" >/dev/null; fi; chmod +x anti.mv; '
+
+== Добавить цифровой порядковый возрастающий префикс к именам файлов ==
+<pre>
+j=1; \
+antifile="anti-renamer.mv"; \
+renamerfile="renamer.mv"; \
+function string2octalescape () \
+{ \
+echo -n "${1}" | od -A n -b --output-duplicates --width=99999999 | sed 's/ /\\/g' | sed 's/[^0-9\]//g' ; \
+}; \
+function sanitizer () \
+{ \
+var=$(echo -n "${1}" | sed 's/[^0-9A-Za-zА-Яа-яЁё\.-]/_/g' | sed 's/\[/_/g' | sed 's/_\+/_/g'); \
+var=${var:${#var}<255?0:-255}; \
+echo -n $var; \
+}; \
+echo '#!/bin/bash' >"${antifile}"; chmod +x "${antifile}"; cp -v "${antifile}" "${renamerfile}"; \
+while IFS= read -r -d $'\0' fname; do \
+fname=${fname:2}; \
+if [ "$fname" == "${antifile}" ]; then continue; fi; \
+if [ "$fname" == "${renamerfile}" ]; then continue; fi; \
+j=$((j+1)); \
+pref="00000000000${j}"; pref=${pref:(-9)}; \
+fpath1=$(dirname "${fname}"); \
+fpath2=$(dirname "${fname}"); \
+fname2=$(basename "$fname"); \
+fname2="${pref}-${fname2}"; \
+fname2=$(sanitizer "$fname2"); \
+fname2="${fpath2}/${fname2}"; \
+fname1o=$(string2octalescape "${fname}"); \
+fname2o=$(string2octalescape "${fname2}"); \
+fpath1o=$(string2octalescape "${fpath1}"); \
+fpath2o=$(string2octalescape "${fpath2}"); \
+echo "#path1=${fpath1}" | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo "#path2=${fpath2}" | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo "#fname1=${fname}" | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo "#fname2=${fname2}" | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo mkdir -pv $\'$fpath1o\' | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo mkdir -pv $\'$fpath2o\' | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo mv --verbose --no-clobber --strip-trailing-slashes --no-target-directory $\'${fname1o}\' $\'${fname2o}\' >> "${renamerfile}"; \
+echo mv --verbose --no-clobber --strip-trailing-slashes --no-target-directory $\'${fname2o}\' $\'${fname1o}\' >>"${antifile}"; \
+echo rmdir --ignore-fail-on-non-empty --parents --verbose $\'$fpath1o\' | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo rmdir --ignore-fail-on-non-empty --parents --verbose $\'$fpath2o\' | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+done < <(find -L  . -type f -printf "%p\0" | sort -z); \
+unset IFS; \
+cat "${renamerfile}";
+</pre>
+
+<pre>
+j=1; \
+echo "$j" > ../iterator.value; \
+j=$(cat ../iterator.value); \
+find . -type f -maxdepth 1 -print0 | \
+sort -z | \
+xargs -0n 1 bash -c '\
+j=$(cat ../iterator.value); \
+j=$((j+1)); \
+echo "$j" > ../iterator.value; \
+preffix=`printf "%05d" $j`; \
+preffix="000000000000${j}"; \
+preffix="${preffix:(-6)}-"; \
+f=$(dirname "$0")/$(basename "$0"); \
+n=$(basename "$0"); \
+n="$preffix$n"; \
+n=$(dirname "$0")/$n; \
+if [ "$f" != "$n" ]; \
+then mv --verbose --no-clobber --no-target-directory "$f" "$n"; \
+echo mv -v \"$n\" \"$f\" >>../anti-number.mv; \
+else echo " -- skipping \"$f\"" >/dev/null; \
+fi; \
+chmod +x ../anti-number.mv; '; \
+mv -v ../anti-number.mv .; \
+rm -v ../iterator.value; 
+</pre>
+
+=== Добавить цифровой возрастающий префикс и создать жёсткие ссылки на те же файлы, но в обратном порядке ===
+<pre>
+j=0; \
+echo "$j" > ../iterator.value; \
+j=$(cat ../iterator.value); \
+find . -maxdepth 1 -type f | tr '\0' '\0\n' | wc -l > ../iterator.max; \
+find . -maxdepth 1 -type f -print0 | sort -z | \
+xargs -0n 1 bash -c '\
+max_iterator=$(cat ../iterator.max); \
+j=$(cat ../iterator.value); \
+j=$((j+1)); \
+echo "$j" > ../iterator.value; \
+j2=$(( max_iterator*2 - j + 1)); \
+preffix="000000000000${j}"; \
+preffix="${preffix:(-6)}-"; \
+preffix2="000000000000${j2}"; \
+preffix2="${preffix2:(-6)}-"; \
+f=$(dirname "$0")/$(basename "$0"); \
+n=$(basename "$0"); \
+n2="$preffix2$n"; \
+n="$preffix$n"; \
+n2=$(dirname "$0")/$n2; \
+n=$(dirname "$0")/$n; \
+if [ "$f" != "$n" ]; \
+then \
+mv --verbose --no-clobber --no-target-directory "$f" "$n"; \
+ln -v "$n" "$n2"; \
+echo rm -v \"$n2\" >>../anti-number.mv; \
+echo mv -v \"$n\" \"$f\" >>../anti-number.mv; \
+else echo " -- skipping \"$f\"" >/dev/null; \
+fi; \
+chmod +x ../anti-number.mv; '; \
+mv -v ../anti-number.mv .; \
+rm -v ../iterator.value; rm -v ../iterator.max; 
+</pre>
+
+=== Добавить цифровой возрастающий префикс к именам файлов по модулю 5 ===
+Каждый пятый файл будет иметь префикс "05". modulus задаётся в коде
+*<nowiki>sleep 1; j=1; echo "$j" > ../iterator.value; j=$(cat ../iterator.value); find . -type f -maxdepth 1 -print0 | sort -z | xargs -0n 1 bash -c 'j=$(cat ../iterator.value); modulus=5; j=$(($j % $modulus)); j=$((j+1)); echo "$j" > ../iterator.value; preffix=`printf "%02d" $j`; preffix="${preffix}-" f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); n="$preffix$n"; n=$(dirname "$0")/$n; if [ "$f" != "$n" ]; then mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>../anti-number.mv; else echo " -- skipping \"$f\"" >/dev/null; fi; chmod +x ../anti-number.mv; '; rm -v ../iterator.value; mv -v ../anti-number.mv .;</nowiki>
+
+== Добавить случайный цифровой префикс к именам файлов ==
+sleep 1; find . -maxdepth 1  -type f -print0 | xargs -0n 1 bash -c 'preffix=$(($RANDOM % 10))$(($RANDOM % 10))$(($RANDOM % 10))$(($RANDOM % 10))$(($RANDOM % 10))$(($RANDOM % 10))$(($RANDOM % 10)); f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); n="$preffix-$n"; n=$(dirname "$0")/$n; if [ "$f" != "$n" ]; then mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>anti-random.mv; else echo " -- skipping \"$f\"" >/dev/null; fi; chmod +x anti-random.mv; '
+
+== Добавить случайный буквенный префикс к именам файлов ==
+find . -maxdepth 1 -type f -print0 | xargs -0n 1 bash -c 'len=7; vowels="euioa"; consonants="rtpsdfgklzxvbnm"; random_str=; for y in `seq 1 ${len}`; do for x in `seq 1 2`; do random_str="${random_str}${consonants:$(( RANDOM % ${#consonants} )):1}${vowels:$(( RANDOM % ${#vowels} )):1}"; done; done; preffix="${random_str:$(($RANDOM % 2)):${len}}-"; f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); n="${preffix}${n}"; n=$(dirname "$0")/$n; if [ "$f" != "$n" ]; then mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>anti-random.mv; else echo " -- skipping \"$f\"" >/dev/null; fi; chmod +x anti-random.mv; '
+
+== Добавить начальные нули к имени файлов ==
+find . -type f -maxdepth 1 -print0 | xargs -0n 1 bash -c 'preffix="000000000000000000"; f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); n="$preffix$n"; n=${n:(-9)}; n=$(dirname "$0")/$n; if [ "$f" != "$n" ]; then mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>antipad.mv; else echo " -- skipping \"$f\"" >/dev/null; fi; chmod +x antipad.mv; '
+== Добавить md5-сумму к имени файлов ==
+find . -type f -maxdepth 1 -print0 | xargs -0n 1 bash -c 'checksum=`md5sum "$0"`; checksum=$( echo $checksum | awk "{ print \$1 }"; ); echo $checksum; preffix="${checksum}-"; f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); n="$preffix$n"; n=$(dirname "$0")/$n; if [ "$f" != "$n" ]; then mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>antichecksumrename.mv; else echo " -- skipping \"$f\"" >/dev/null; fi; chmod +x antichecksumrename.mv; '
+
+== Добавить префикс Ширина_в_пикселях_X_высота_в_пикселях к имени изображения ==
+sleep 1; find . -type f -maxdepth 1 -print0 | xargs -0n 1 bash -c 'calc(){ awk "BEGIN { print "$*" }"; }; f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); imagew=`convert "$f" -format %w info:`; echo width=$imagew; imageh=`convert "$f" -format %h info:`; echo height=$imageh; if [ "$imagew" -gt "0" ] && [ "$imageh" -gt "0" ]; then ratiohw=`calc "${imageh}/${imagew}"`; addix="${ratiohw}_${imagew}_x_${imageh}_";  else addix=""; fi;  n="$n"; n=$(dirname "$0")/"${addix}${n}"; if [ "$f" != "$n" ]; then mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>anti.mv; else echo " -- skipping \"$f\"" >/dev/null; fi; chmod +x anti.mv; '
+
+== Добавить дату создания к именам фото ==
+*Работает с некоторыми DNG-файлами
+find . -maxdepth 1 -type f -print0 | xargs -0n 1 bash -c 'f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); extension="${n##*.}"; namewoextension="${n%.*}"; exifpostfix=`exiftool -veryShort -ModifyDate -d %Y-%m-%d-%H-%M-%S- -s "$f"`; n="${exifpostfix}${namewoextension}.${extension}"; n=$(dirname "$0")/$n; if [ "$f" != "$n" ]; then mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>anti.mv; else echo " -- skipping \"$f\"" >/dev/null; fi; chmod +x anti.mv; '
+
+*Работает в случае, если в метаданных фото записаны данные, требует exiftool, создаёт команды для обратного переименования, если в файле не записана дата - оставляет его как есть, не переименовывает
+find . -maxdepth 1 -type f  -print0 | xargs -0n 1 bash -c 'f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); extension="${n##*.}"; namewoextension="${n%.*}"; exifpostfix=`exiftool -veryShort -DateTimeOriginal -d %Y-%m-%d-%H-%M-%S- -s "$f"`; n="${exifpostfix}${namewoextension}.${extension}"; n=$(dirname "$0")/$n; if [ "$f" != "$n" ]; then mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>anti.mv; else echo " -- skipping \"$f\"" >/dev/null; fi; chmod +x anti.mv; '
+
+Посмотреть, какие данные о времени записаны в файле (берётся первый попавшийся файл, который выдаёт "ls -1")
+*exiftool -time:all -s "$(ls -1 -p | grep -v / | head -n 1)"
+Все файлы в папке
+*exiftool -time:all -s *.*
+
+Переименовать файлы по дате создания
+*find . -maxdepth 1  -type f  -print0 | xargs -0n 1 bash -c 'f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); extension="${n##*.}"; namewoextension="${n%.*}"; exifpostfix=`exiftool -veryShort -FileModifyDate -d %Y-%m-%d-%H-%M-%S- -s "$f"`; n="${exifpostfix}${namewoextension}.${extension}"; n=$(dirname "$0")/$n; if [ "$f" != "$n" ]; then mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>anti.mv; else echo " -- skipping \"$f\"" >/dev/null; fi; chmod +x anti.mv; '
+
+Сохранить метаданные из всех файлов в текстовые файлы
+*for i in *.jpg; do echo $i; exiftool -s "${i}" > "${i%.*}.txt"; done;
+
+== Имена файлов преобразовать в нижний регистр ==
+rename -f 'y/A-Z/a-z/' *
+=== Убрать подстроку из имён файлов ===
+*rename --verbose 's/img//g' *.*
+
+== Переименует заменит ".JPG" на ".jpg" во всех файлах по маске в текущей папке  ==
+*rename "s/.JPG/.jpg/g" *.JPG
+Заменит пробел на подчёркивание рекурсивно
+*sleep 1; find . -maxdepth 1 -type f -exec rename -v 's/ /_/' {} \;
+Заменит все пробельные символы на подчёркивание рекурсивно
+*find . -type f -exec rename -v 's/\s+/_/g' {} \;
+Рекурсивно привести имя файла в нижний регистр
+*sleep 1; find . -maxdepth 13 -type f -exec rename --nopath --verbose -f 'y/A-Z/a-z/' {} \;
+Рекурсивно заменить пробел на тире в имени файла
+*sleep 1; find . -maxdepth 13 -type f -exec rename --nopath --verbose -f 'y/ /-/' {} \;
+
+== Убрать пробелы и другие символы из названий фото ==
+Рекурсивно уберёт пробельные символы, заменит некоторые слова, часто встречающиеся в именах фотографий и видео, создаст скрипт, позволяющий всё отменить
+*sleep 1; find . -type f -print0 | xargs -0n 1 bash -c 'f=$(dirname "$0")/$(basename "$0"); n=$(dirname "$0")/$(basename "$0"|perl -npe "s/^[. ]+//|s/\#/_/gi|s/\,/_/gi|s/\+/-/gi|s/\%/_/gi|s/\&/_/gi|s/\{/_/gi|s/\}/_/gi|s/\</_/gi|s/\>/_/gi|s/\*/_/gi|s/\?/_/gi|s/\$/_/gi|s/\!/_/gi|s/\"/_/gi|s/\s+/_/gi|s/IMG_//gi|s/_HHT//gi|s/_HDR//gi|s/VID_//gi|s/PANO_//gi|s/Screenshot_//gi|s/\(/_/gi|s/\)/_/gi|s/\:/-/gi|s/\@/_/gi|s/\.jpeg/\.jpg/gi|s/___//gi|y/A-Z/a-z/"); if [ "$f" != "$n" ]; then mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv --verbose \"$n\" \"$f\" >>anti.mv; else echo " -- skipping \"$f\"" >/dev/null; fi; chmod +x anti.mv; '
+
+TODO: сделать версию санитайзера с эскейпингом всех символов
+<pre>
+antifile="anti-sanitize-renamer.mv"; \
+renamerfile="sanitize-renamer.mv"; \
+function string2octalescape () \
+{ \
+echo -n "${1}" | od -A n -b --output-duplicates --width=99999999 | sed 's/ /\\/g' | sed 's/[^0-9\]//g' ; \
+}; \
+function sanitizer () \
+{ \
+echo -n "${1}" | sed 's/[^0-9A-Za-zА-Яа-яЁё\.-]/_/g' | sed 's/\[/_/g'; \
+}; \
+echo '#!/bin/bash' >"${antifile}"; chmod +x "${antifile}"; cp -v "${antifile}" "${renamerfile}"; \
+while IFS= read -r -d $'\0' fname; do \
+fname=${fname:2}; \
+if [ "$fname" == "${antifile}" ]; then continue; fi; \
+if [ "$fname" == "${renamerfile}" ]; then continue; fi; \
+fpath1=$(dirname "${fname}"); \
+fpath2=$(dirname "${fname}"); \
+fpath2=$(sanitizer "${fpath2}"); \
+fname2=$(basename "$fname"); \
+fname2="${fpath2}/$(sanitizer "${fname2}")"; \
+fname1o=$(string2octalescape "${fname}"); \
+fname2o=$(string2octalescape "${fname2}"); \
+fpath1o=$(string2octalescape "${fpath1}"); \
+fpath2o=$(string2octalescape "${fpath2}"); \
+echo "#path1=${fpath1}" | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo "#path2=${fpath2}" | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo "#fname1=${fname}" | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo "#fname2=${fname2}" | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo mkdir -pv $\'$fpath1o\' | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo mkdir -pv $\'$fpath2o\' | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo mv --verbose --no-clobber --strip-trailing-slashes --no-target-directory $\'${fname1o}\' $\'${fname2o}\' >> "${renamerfile}"; \
+echo mv --verbose --no-clobber --strip-trailing-slashes --no-target-directory $\'${fname2o}\' $\'${fname1o}\' >>"${antifile}"; \
+echo rmdir --ignore-fail-on-non-empty --parents --verbose $\'$fpath1o\' | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo rmdir --ignore-fail-on-non-empty --parents --verbose $\'$fpath2o\' | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+done < <(find . -type f  -printf "%p\0" | sort -z); \
+unset IFS; \
+cat "${renamerfile}";
+</pre>
+
+== Переименовать файлы вида '''20180524_074538.jpg''' в '''2018-05-24_07-45-38--20180524_074538.jpg''' ==
+*sleep 1;  find .  -type f -maxdepth 1 -print0 | xargs -0n 1 bash -c 'f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); n="${n:0:4}-${n:4:2}-${n:6:2}-${n:9:2}-${n:11:2}-${n:13:2}---$n"; n=$(dirname "$0")/$n; if [ "$f" != "$n" ]; then mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>anti.mv; else echo "  -- skipping \"$f\"" >/dev/null; fi; chmod +x anti.mv; '
+
+= Перенести файлы в директории =
+== Переименовать файлы так, чтобы имена файлов включали прежние названия директорий, то есть вложенная структура станет плоской ==
+<pre>
+antifile="anti-renamer-flat.mv"; \
+renamerfile="renamer-flat.mv"; \
+function string2octalescape () \
+{ \
+echo -n "${1}" | od -A n -b --output-duplicates --width=99999999 | sed 's/ /\\/g' | sed 's/[^0-9\]//g' ; \
+}; \
+function sanitizer () \
+{ \
+var=$(echo -n "${1}" | \
+sed 's/\x2F/\=/g' | \
+sed 's/[^0-9A-Za-zА-Яа-яЁё\.-]/_/g' | \
+sed 's/\[/_/g';); \
+var=${var:${#var}<255?0:-255}; \
+echo -n $var; \
+}; \
+echo '#!/bin/bash' >"${renamerfile}"; chmod +x "${renamerfile}"; cp -v "${renamerfile}" "${antifile}"; \
+while IFS= read -r -d $'\0' fname; do \
+fname=${fname:2}; \
+if [ "$fname" == "${antifile}" ]; then continue; fi; \
+if [ "$fname" == "${renamerfile}" ]; then continue; fi; \
+fpath1=$(dirname "${fname}"); \
+fpath2=''; \
+fname2=$(sanitizer "$fname"); \
+echo "$fname2"; \
+fname2="${fname2}"; \
+fname1o=$(string2octalescape "${fname}"); \
+fname2o=$(string2octalescape "${fname2}"); \
+fpath1o=$(string2octalescape "${fpath1}"); \
+fpath2o=$(string2octalescape "${fpath2}"); \
+echo "#path1=${fpath1}" | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo "#path2=${fpath2}" | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo "#fname1=${fname}" | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo "#fname2=${fname2}" | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo mkdir -pv $\'$fpath1o\' | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo mkdir -pv $\'$fpath2o\' | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo mv --verbose --no-clobber --strip-trailing-slashes --no-target-directory $\'${fname1o}\' $\'${fname2o}\' >> "${renamerfile}"; \
+echo mv --verbose --no-clobber --strip-trailing-slashes --no-target-directory $\'${fname2o}\' $\'${fname1o}\' >>"${antifile}"; \
+echo rmdir --parents --verbose $\'$fpath1o\' | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+echo rmdir --parents --verbose $\'$fpath2o\' | tee -a "${renamerfile}" | tee -a "${antifile}"; \
+done < <(find -L . -type f  -printf "%p\0" | sort -z); \
+unset IFS; \
+cat "${renamerfile}";
+
+</pre>
+
+== Разделить файлы по папкам так чтобы в каждой папке оказалось не более заданного размера файлов, рекурсивно ==
+Проходимся по всем файлам, начиная с текущей папки. Если после добавления файла в текущую папку её размер не превысит максимальный - переносим в эту папку, иначе создаём новую.
+<pre>
+MAX_DIR_SIZE=100000000; \
+echo '#!/bin/bash' >.anti.mv; chmod +x .anti.mv; \
+d=0; \
+dsize=$(( MAX_DIR_SIZE + 2 )); \
+while IFS= read -r -d $'\0' fname; do \
+fsize=$(stat -c%s "$fname"); \
+if [ $(( fsize )) -gt $MAX_DIR_SIZE ]; \
+then \
+echo "TODO: Файл слишком велик! Перенесём в спец-директорию!"; \
+fi; \
+if [ $(( dsize + fsize )) -gt $MAX_DIR_SIZE ]; \
+then \
+d=$(( d + 1 )); \
+dsize=0; \
+dname="0000000${d}"; dname=${dname:(-7)}; \
+echo "TODO: создать следующую директорию $dname"; \
+fi; \
+echo "TODO: перенести файл в текущую директорию, создать возможность отмены переноса файла"; \
+echo "TODO: создать целевую директорию, полный путь к файлу"; \
+fpath2=$(dirname "${dname}/${fname}"); \
+fname2="${fpath2}/$(basename "$fname")"; \
+fname2e=$(printf '%q' "$fname2"); \
+dsize=$(( dsize + fsize )); \
+echo "dname=$dname, dsize=$dsize, fsize=$fsize, fpath2=[$fpath2] [$fname2e]"; \
+echo mv -v \"$fname2\" \"$fname\" >>.anti.mv; \
+mkdir -p "$fpath2"; \
+echo mv --verbose --no-clobber --strip-trailing-slashes --no-target-directory "$fname" "$fname2e"; \
+done < <(find . -type f  -printf "%p\0" | sort -z); \
+unset IFS; 
+
+d=1; \
+DIR="0000000${d}"; DIR=${DIR:(-7)}; \
+Сохранить список файлов в тектосвый файл, с разделителем - нулевым байтом.
+Пройтись в цикле по строкам из этого файла
+https://stackoverflow.com/questions/8677546/reading-null-delimited-strings-through-a-bash-loop
+find . -type f  -printf "%p\t%s\n\0" | sort -z | xargs -0n 1 bash -c 'fdirname=$(dirname "$0"); f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); fextension="${n##*.}"; n="$n"; n="$fextension"/$(dirname "$0")/"$n"; if [ "ignore_it" != "mv" ]; then mkdir -p "$(dirname "$n")"; mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>anti.mv; else echo " -- skipping \"$f\""; fi; chmod +x anti.mv; '
+
+</pre>
+
+find . -type f  -printf "%p\t%s\n" -print0 | sort -z
+*find . -type f  -printf "%p\t%s\n" -print0 | sort -z  | xargs -0n 1 bash -c 'fdirname=$(dirname "$0"); f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); fextension="${n##*.}"; n="$n"; n="$fextension"/$(dirname "$0")/"$n"; if [ "$fextension" != "mv" ]; then mkdir -p "$(dirname "$n")"; mv --verbose --no-clobber --strip-trailing-slashes --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>anti.mv; else echo " -- skipping \"$f\""; fi; chmod +x anti.mv; '
+
+== Перенести файлы в папки по расширению ==
+Разделить все файлы по папкам по расширению. То есть файлы с расширениями mkv окажутся в одном файлов дереве, а с jpg - в другом. При слиянии структуры директорий восстановится исходный порядок. Работает рекурсивно.
+*find . -type f -print0 | xargs -0n 1 bash -c 'fdirname=$(dirname "$0"); f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); fextension="${n##*.}"; n="$n"; n="$fextension"/$(dirname "$0")/"$n"; if [ "$fextension" != "mv" ]; then mkdir -p "$(dirname "$n")"; mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>anti.mv; else echo " -- skipping \"$f\""; fi; chmod +x anti.mv; '
+То же, но не сохраняет оригинальную структуру папок
+*find . -type f -print0 | xargs -0n 1 bash -c 'fdirname=$(dirname "$0"); f=$(dirname "$0")/$(basename "$0"); n=$(basename "$0"); fextension="${n##*.}"; n="$n"; n="$fextension"/"$n"; if [ "$fextension" != "mv" ]; then mkdir -p "$(dirname "$n")"; mv --verbose --no-clobber --no-target-directory "$f" "$n"; echo mv -v \"$n\" \"$f\" >>anti.mv; else echo " -- skipping \"$f\""; fi; chmod +x anti.mv; '
+
+== Записать файлы в текущей директории в случайном порядке ==
+Полезно для перемешивания mp3-файлов на флешках для hardware-проигрывателях
+*find . -type f -maxdepth 1 -print0 | sort -Rz | xargs -0n 1 bash -c 'mkdir -p TEMPDIR; mv -v "$0" "TEMPDIR/"; '; cd "TEMPDIR/"; find . -type f -maxdepth 1 -print0 | sort -Rz | xargs -0n 1 bash -c 'mv -v "$0" "../"; '; cd ..; rmdir "TEMPDIR";
+В обычном порядке
+*time (find . -maxdepth 1111 -type f  -print0 | sort -z | xargs -0n 1 bash -c 'mkdir -p TEMPDIR; cp -v "$0" "TEMPDIR/"; '; cd "TEMPDIR/"; find . -maxdepth 1111 -type f -print0 | sort -z | xargs -0n 1 bash -c 'mv -v "$0" "../"; '; cd ..; rmdir "TEMPDIR";)
+
+== Скопировать несколько случайных файлов во временную директорию (сколько успеет до прерывания пользвателем) ==
+*mkdir -pv TEMPDIR; time find . -maxdepth 77 -type f -not -path "./TEMPDIR/*" -print0 | sort -Rz | xargs -0n 1 bash -c 'sleep 0.1; cp -v "$0" "TEMPDIR/"; ';
+*time find . -maxdepth 777 -type f  \( -iname \*.jpg -o -iname \*.jpeg \) -print0 | sort -Rz | xargs -0n 1 bash -c 'cp -v "$0" "/home/i/downloads/2delete/"; ';
+
+= Метки времени изменить =
+== Установить дату создания файлов последовательно завтрашней даты, рекурсивно ==
+*<nowiki>j=$(date -u +%s); j=$((j + 7*24*3600)); echo -n "Start_date="; echo "$j" | tee "iterator.value"; j=$(cat iterator.value); find . -type f -maxdepth 1 -print0 | sort -z | xargs -0n 1 bash -c 'j=$(cat iterator.value); j=$((j+67)); echo "$j" > iterator.value; echo "$j" "$(date -d @${j})" "$0"; touch -a -m --date="@${j}" "$0"; '; rm -v "iterator.value";</nowiki>
+Если есть несколько уровней иерархии директорий, имена файлов на разных языках, то может давать неожиданные результаты (даты изменения файлов внутри одной папки будут не по порядку)
+
+== Случайное время создания каждого файла ==
+*<nowiki>find . -type f -maxdepth 1111 -print0 | sort -z | xargs -0n 1 bash -c 'j=$(( ${RANDOM} * ${RANDOM} * 5 + ${RANDOM} )); echo "$j" "$(date -d @${j})" "$0"; touch -a -m --date="@${j}" "$0"; '</nowiki>
+
+== Установить дату изменения файла из имени файла ==
+Нужны файлы имеющие имена вида "2019-06-08-09-27-06" (YYYY-MM-DD HH:mm:ss)
+*for i in *.*; do echo $i; filedate="${i:0:4}-${i:5:2}-${i:8:2} ${i:11:2}:${i:14:2}:${i:17:2}"; echo "date = ${filedate}"; touch -a -m --date="${filedate}" "${i}"; done;
+== Поставить всем файлам заданную дату изменения и доступа ==
+*find . -type f -exec echo touch -a -m --date="2022-09-22 22:22:22"  {} \;
+
+
+
+= Добавить автора к данным файла =
+*exiftool -Artist='Borodin-Atamanov.ru' -Copyright='Borodin-Atamanov.ru©' -By-line='Borodin-Atamanov.ru' -Credit='Borodin-Atamanov.ru' -Contact='photos@Borodin-Atamanov.ru' '-xmp-xmprights:marked=1' -overwrite_original *.*
+
+Сначала удалить все мета-теги ( -all= ), а потом добавить нужные
+*exiftool -all=  -Artist='Borodin-Atamanov.ru' -Copyright='Borodin-Atamanov.ru©' -By-line='Borodin-Atamanov.ru' -Credit='Borodin-Atamanov.ru' -Contact='photos@Borodin-Atamanov.ru' '-xmp-xmprights:marked=1' -overwrite_original *.*
+
+= Оставить в текстовом файле только уникальные строчки, без сортировки =
+*Удалить неуникальные строчки из всех текстовых файлов в директории. Взято тут https://iridakos.com/programming/2019/05/16/remove-duplicate-lines-preserving-order-linux
+<pre>
+NEWDIR="uniq-lines-without-sorting"; mkdir -pv $NEWDIR; \
+time for f in *.*; do echo $f; \
+cat -n "${f}" | sort -uk2 | sort -nk1 | cut -f2- > "${NEWDIR}/${f}"; \
+awk '!visited[$0]++' "${f}" > "${NEWDIR}/${f}"; \
+done;
+</pre>
+
+= Удалить файлы и папки =
+== Удалить пустые папки и файлы рекурсивно ==
+*find . -size 0 -type f -exec rm -v '{}' \;
+*find . -empty -type d -exec rmdir -v '{}' \;
+*find . -empty -type d -exec rmdir -v '{}' \;
+
+== Удалить файлы, содержащие в имени строку ==
+*find .   -name "*_thm.*" -type f -exec rm -v '{}' \;  
+*find .  -name "*.THM" -type f -exec  rm -v '{}' \;
+*find .  -name "*_thumb*" -type f -exec  rm -v '{}' \;
+
+== Удалить самые старые файлы ==
+Удаляет 3 старых файла!
+*TAB=$'\t'; find . -type f -print0 | xargs -0 /bin/busybox stat -c "%y${TAB}%n" | sort -n | cut -f2- | head -n 3 | xargs -r rm -v
+
+== Удалить неиспользуемые ядра Linux ==
+*dpkg -l linux-* | awk '/^ii/{ print $2}' | grep -v -e `uname -r | cut -f1,2 -d"-"` | grep -e [0-9] | grep -E "(image|headers)" | xargs sudo apt-get -y purge
+
+[[Категория:Как]]
+[[Категория:Linux]]
+[[Категория:rename]]
+[[Категория:Файлы]]
+[[Категория:Переименование]]
+[[Категория:Bash]]
+[[Категория:Текст]]
+[[Категория:Автоматизация]]
+[[Категория:Поиск и замена]]
+[[Категория:Регулярные выражения]]
+[[Категория:Regexp]]
