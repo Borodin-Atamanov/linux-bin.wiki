@@ -1,0 +1,69 @@
+=== Сжать все файлы в текущей папке в tar без сжатия ===
+TAR_NAME="$(echo `pwd` | sed 's/[^a-zA-Z0-9]//g').tar"; tar --create  --sort=name --recursion --verify --checkpoint=1001 --seek --exclude="${TAR_NAME}"  --verbose --file="${TAR_NAME}" .
+==== Другие опции ====
+Без сжатия
+*tar -cvf --sort=name folder.tar /path/to/folder
+максимальное сжатие gzip
+*GZIP=-9 tar cvzf file.tar.gz /path/to/directory
+сжатие gzip
+*tar -cvzf folder.tar.gz /path/to/folder
+сжатие bzip2
+*tar -cvjf folder.tar.bz2 /path/to/folder
+
+Заархивировать всё начиная с корня, исключая некоторые папки и сам создаваемый архив (работает в CentOS/Elastix 2.x):
+<pre>
+tar -cvjf /0009root.tar.bz2 / \
+--exclude=0009root.tar.bz2 \
+--exclude='/var/spool/asterisk/monitor' \
+--exclude='/var/spool/asterisk/voicemail' \
+--exclude='/dev/*' \
+--exclude='/media/*' \
+--exclude='/proc/*' \
+--exclude='/sys/*'
+</pre>
+
+=== XZ ===
+*TAR_NAME="$( basename "$( pwd )" | sed 's/[^a-zA-Z0-9_-]//g').tar.xz"; tar -I 'xz -9 -T0' --create --sort=name --recursion --dereference --hard-dereference --exclude="*.tar.xz"  --exclude="${TAR_NAME}*" --verbose --file="$TAR_NAME" .
+Распаковать:
+*tar -xvf *.tar.xz
+
+=== Zip ===
+*zip -r9v out1.zip index.dat 00* 01*
+Максимальное сжатие, рекурсивное добавление, добавить в архив out1.zip файл "index.dat", а потом папки, начинающиеся на 00*, потом на 01*
+
+=== ZPAQ ===
+==== Упаковать первый попавшийся файл ====
+time lrzip -L 9 --unlimited --zpaq --verbose -vvvvvvvvvv --hash $(ls -1 -p | grep -v / | head -n 1);
+==== Вся текущая директория через tar ====
+*time lrztar  -L 9 --zpaq -vvvvvvvvvv .
+*TAR_NAME="$(echo `pwd` | sed 's/[^a-zA-Z0-9]//g').tar"; time lrztar  -L 9 -z -H -vvvvvvvv -o "${TAR_NAME}" .
+
+
+=== 7z ===
+==== Упаковать ====
+time 7z a -bb3 -t7z -bt -mx=9 -md=1g  -sccUTF-8  -scsUTF-8 -scrcSHA256  -w/dev/shm/  -m0=LZMA:x=9 -m0=LZMA:mt=9 archive.7z *.*
+
+==== Распаковать ====
+7z x archive.7z
+
+=== zstd ===
+==== Упаковать ====
+*Все файлы в отдельные архивчики
+zstd -v -r --ultra --long -22 --compress --threads=2 --force  --zstd=strategy=9,windowLog=30,searchLog=26,overlapLog=9  -- *.*
+*Все файлы в директории в один архив
+time tar -I 'zstd -v -r --ultra --long=31 -22 --compress --threads=2 --force  --zstd=strategy=9,windowLog=31,searchLog=26,overlapLog=9' -cvf dir.tar.zst .
+==== Распаковать ====
+tar -I 'zstd -v --long=31 --decompress ' -xvf *.tar.zst
+
+[[Категория:Как]]
+[[Категория:Linux]]
+[[Категория:Ubuntu]]
+[[Категория:Консоль]]
+[[Категория:Файлы]]
+[[Категория:Архив]]
+[[Категория:Архивация]]
+[[Категория:Tar]]
+[[Категория:Tar.gz]]
+[[Категория:gzip]]
+[[Категория:bzip2]]
+[[Категория:zip]]
