@@ -1,0 +1,19 @@
+*mkfs.exfat -i 23091984 -n 79270025759 /dev/sdX1
+mkexfatfs  [ -i volume-id ] [ -n volume-name ] [ -p partition-first-sector ] [ -s sectors-per-cluster ] [ -V] device
+*mkfs.vfat  -i 23091984 -n Z9270025759 /dev/sdX1
+
+Узнать устройства можно через blkid
+
+
+[[Категория: Linux]] 
+[[Категория: Как]] 
+[[Категория: mkfs]] 
+[[Категория: blkid]] 
+[[Категория: exfat]] 
+[[Категория: exFAT]] 
+[[Категория: sd]] 
+[[Категория: microsd]] 
+[[Категория: micro sd]] 
+[[Категория: Форматирование]]
+[[Категория: fat]]
+[[Категория: sd card]]
