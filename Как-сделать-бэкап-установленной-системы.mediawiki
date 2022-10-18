@@ -1,0 +1,107 @@
+Лучшие делать так: [[Как сделать fsa-образ системы в linux с помощью fsarchiver и загрузиться из него]]
+
+== Сохранить образ раздела в файл ==
+=== Заполнить диск нулями ===
+Перейти в любую папку на диске
+*for i in `seq 1 24000`; do echo $i; timeout 10 cat /dev/zero | pv --progress --bytes --timer --eta --rate --average-rate --size 1G > zeros-$(date "+%F-%H-%M-%S")-${i}; sync; df -h; done;
+*for i in `seq 1 24`; do echo $i; cat /dev/zero > zeros-$(date "+%F-%H-%M-%S")-${i}; sync; df -h; done;
+
+=== Заполнить диск единицами ===
+Перейти в любую папку на диске
+*for i in `seq 1 24000`; do echo $i; timeout 1 cat /dev/zero | tr '\000' '\377' > xFFs-$(date "+%F-%H-%M-%S")-${i}; time sync; df -h; done;
+Заполнить диск заданной строкой, повторяющейся в файлах
+*for i in `seq 1 24000`; do echo $i; timeout 1 yes "Borodin-Atamanov.ru" | tr '\r\n' ' ' > strings-$(date "+%F-%H-%M-%S")-${i}; time sync; df -h | grep "${PWD}"; done;
+
+=== Сохранить образ диска в файл ===
+*sudo su
+*sudo timeout 17200 bash -c "while true; do killall -USR1 dd  > /dev/null 2>&1; sleep 10; echo -n "."; done;" &
+*timeout 17200 bash -c "while true; do echo -n "."; sleep 10; done;" &
+*dd if=/dev/sdX conv=sync,noerror bs=64K status=progress | gzip --stdout --best --verbose > partition.img.gz
+*dd if=/dev/sdX conv=noerror,fsync bs=1M status=progress | gzip --stdout --best --verbose > partition.img.gz
+*dd if=/dev/sd_X conv=noerror,sync bs=256M status=progress | bzip2 --stdout --best --verbose -vv > 128GB-sdcard-Borodin-Atamanov-sdx.img.bz2
+
+=== dd показать процесс выполнения операции ===
+В другой консоли:
+*sudo su
+*sudo timeout 17200 bash -c "while true; do killall -USR1 dd  > /dev/null 2>&1; sleep 10; echo -n "."; done;" &
+*while true; do killall -USR1 dd; sleep 10; done;
+
+=== Загрузить образ диска из файла ===
+*sudo su
+*sudo timeout 17200 bash -c "while true; do killall -USR1 dd  > /dev/null 2>&1; sleep 10; done;" &
+*gzip --decompress --stdout --verbose /mnt/sdX1/hda.img.gz | dd of=/dev/sdX conv=sync,noerror bs=64K
+
+== Как сделать бэкап установленной системы? ==
+Потребуется:
+*Установленная система, например Ubuntu Linux
+*LiveCD
+*Свободное место для сохранения образа установленной системы
+*Знать имена дисков, откуда и куда бэкапим. В примере ниже /dev/sdX6 - диск, куда сохраняется backup, /dev/sdX5 - диск с операционной системой
+
+План действий
+Изменяемые данные за'''жир'''ню
+*Загрузиться с LiveCD (использован Live-cd ubuntu 10.10)
+*Примонтировать диск, на который будем записывать файл-образ (куда будем сохранять бэкап). 
+ sudo mkdir /media/disk15 && sudo mount -o rw '''/dev/sdX6''' /media/disk15
+*Сохраняем образ диска блоками по 1 мегабайт, сжимаем на лету с хорошим сжатием
+ sudo -i
+ dd if='''/dev/sdX5''' bs=1048576 | gzip -9cf > /media/disk15/backup.gz
+*Посчитаем md5 сумму раздела (необязательно)
+ dd if='''/dev/sdX5''' bs=1048576 | md5sum - > /media/disk15/backup.md5
+*Сохраняем и считаем md5-сумму одновременно 
+**Команда-пример: cat /home/d/tempo/idata \ | tee >(md5sum > /home/d/tempo/md5sum) \ >(sha1sum > /home/d/tempo/sha1sum) > /home/d/tempo/odata - читает данные из файла idata, считает md5, sha1, пишет в odata и в файлы контрольных сумм 
+ dd if='''/dev/sdX5''' bs=1048576 | tee gzip -9cf > /media/disk15/backup.gz | md5sum - > /media/disk15/backup.md5
+
+== Распаковать бэкап ==
+ gunzip -c /media/disk15/backup.gz >/media/disk15/backup
+Создаст файл "backup", который будет содержать образ диска как есть, без сжатия
+
+== Как восстановить систему из бэкапа? ==
+*Загрузиться с LiveCD (использован Live-cd ubuntu 10.10)
+*Примонтировать диск, на который будем записывать файл-образ (куда будем сохранять бэкап). 
+ sudo mkdir /media/disk15
+ sudo mount -o rw '''/dev/sdX6''' /media/disk15
+*Проверим, совпадают ли контрольные суммы?
+Развертываем образ, но сперва проверим правильность его распаковки:
+ sudo gunzip -c /media/disk15/backup.gz | md5sum - > /media/disk15/backup-new.md5
+Сравните этот результат с тем, что вы создали раньше в файле:
+ cat /media/disk15/backup-new.md5
+ cat /media/disk15/backup.md5
+Контрольные суммы должны совпадать
+*Развернём бэкап образа диска на диск
+ sudo -i
+ gunzip -c /media/disk15/backup.gz | dd of='''/dev/sdX5''' bs=1048576
+
+== Узнать статус выполнения операции ==
+То есть сколько уже прошло, какая скорость, etc
+ sudo killall -USR1 dd
+обычно это выполняется в другой консоли, а в той консоли, а там, где запущен dd, показывается статистика
+
+= Восстановить файлы с флешки или другого образа диска =
+Установить recoverjpeg и foremost 
+*sudo apt-get install recoverjpeg foremost
+
+Foremost лучше
+*time foremost -v -T -t all -i "$(ls -1 -p | grep -v / | head -n 1)" -o recovered_files
+
+recoverjpeg - хуже (меньше файлов находит) и только для картинок
+Файл образа или сам диск можно использовать:
+*DIR="recovered_files_jpeg"; mkdir -pv "${DIR}"; time recoverjpeg -m 30m -v "$(ls -1 | head -n 1)" -o "${DIR}/"
+
+== См. также ==
+*Сделано на основе [http://www.ubuntologia.ru/backup]
+*[http://ru.wikipedia.org/wiki/Dd dd на Википедии]
+
+[[Категория:Как]]
+[[Категория:Бэкап]]
+[[Категория:backup]]
+[[Категория:back-up]]
+[[Категория:Linux]]
+[[Категория:Ubuntu]]
+[[Категория:Компьютеры]]
+[[Категория:Настройка компьютера]]
+[[Категория:Операционные системы]]
+[[Категория:Установка операционной системы]]
+[[Категория:Ubuntu 8.04]]
+[[Категория:dd]]
+[[Категория:gzip]]
