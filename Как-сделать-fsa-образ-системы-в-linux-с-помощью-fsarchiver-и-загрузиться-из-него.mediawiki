@@ -1,0 +1,128 @@
+Как сделать fsa-образ системы в linux с помощью fsarchiver и загрузиться из него
+
+== Систему можно почистить перед сохранением ==
+Сначала проверить, нет ли там чего-то ценного!
+*rm -rfv /home/i/.cache/thumbnails/*
+*rm -rfv /home/i/downloads/*
+*rm -rfv /home/i/.cache/chromium/*
+*rm -rfv /home/i/.cache/dolphin/*
+*rm -rfv /home/i/.cache/mozilla/*
+*rm -rfv /home/i/Изображения/*
+*rm -rfv /home/i/.local/share/Trash/*
+
+== Чтобы сохранить образ системы ==
+
+Загрузиться с Systemrescuecd, определить с какого раздела на какой надо делать бэкап, для этого узнать список разделов.
+
+Можно воспользоваться, чтобы понять какие разделы где находятся:
+*fsarchiver probe
+*lsblk.
+*partimage
+*fdisk -l
+
+Примонтировать раздел, на которой будет делаться бэкап, например:
+*mkdir -pv /mnt/b
+*mount /dev/vda5 /mnt/b
+Убедиться, что всё примонтировалось
+*mount | grep vda5
+
+Сохраняем файловую систему в файл.
+*fsarchiver -vd savefs /mnt/b/backup-`date +%Y-%m-%d-%H-%M-%S`.fsa /dev/vda1
+Указывается, что будем сохранять раздел /dev/vda1 в файл.
+
+Сохранить несколько файловых систем в архив, исключить некоторые директории
+*fsarchiver -vd savefs /mnt/b/backup-`date +%Y-%m-%d-%H-%M-%S`.fsa /dev/sda1 /dev/sda2 --exclude=/home/i/Dropbox/ --exclude=/home/i/backups/  --exclude=/home/i/.zlo/ --exclude=/var/lib/tor/host  --exclude=/home/i/Wallpappers/ --exclude=/swapfile --exclude=/home/i/.anydesk/service.conf --exclude=/etc/anydesk/service.conf --exclude=/home/i/dobro/ --exclude=/home/i/.backups/
+
+Сохраним mbr вместе с таблицей разделов диска
+*dd if=/dev/vda of=/mnt/b/mbr2014.img bs=512 count=1
+
+Отмонтируем раздел, куда сохраняли бэкап
+*umount /dev/vda5
+*reboot
+
+== Чтобы восстановить систему из образа ==
+Желательно перед восстановлением установить загрузчик той системы, которая будет установлена в дальнейшем, то есть просто можно провести установку с параметрами по-умолчанию.
+
+Диск удобно размечать на два раздела, чтобы можно было удобно образ первого раздела сохранять на втором.
+
+Создаём новую систему в Virtualbox или покупаем новый сервер, подключаем SystemRescueCd.
+
+Загружаемся с SystemRescueCd (или с любой другой системы, например XUbuntu), монтируем диск, на который будем скачивать backup, заходим в нужную директорию, скачиваем бэкап через scp с работающего основного сервера.
+ scp -P 222 root@82.146.40.109:/mnt/data/webdebian-backup-2014-09-17-09-45-48.fsa webdebian-backup.fsa
+Указываем путь к файлу и имя нового файла, который появится после скачивания.
+
+Поверх свеже установленной системы накатываем образ из fsarchiver'а.
+
+Получаем информацию о разделах в fsa-архиве
+*fsarchiver -vd archinfo  backup.fsa
+
+Распаковываем fsa-образ в sda1 раздел
+*fsarchiver -vd restfs webdebian-backup.fsa id=0,dest=/dev/sdX0
+
+Распаковываем из первой части архива в один раздел, из другой - во второй (например, раздел с системой и efi-раздел)
+*fsarchiver -vd restfs backup.fsa id=0,dest=/dev/sdX1 id=1,dest=/dev/sdX2
+
+=== Восстановить загрузчик GRUB ===
+Всё под root
+*sudo su
+Смонтировать раздел, на котором нужно восстановить загрузчик
+*mkdir /mnt/sdx
+*mount /dev/sdX1 /mnt/sdx
+
+На смонтированном разделе, вероятно, существует директория /boot/grub/, указываем, что нужно установить загрузку из неё
+*grub-install --verbose --boot-directory=/mnt/sdx /dev/sdX
+
+=== Восстановить сеть и подключение дисков на новой системе ===
+Сбросить пароли системных пользователей (удалить хеш-строку из пароля root)
+*/etc/shadow
+Восстановить сеть на Debian (прописать правильные значения):
+*/etc/network/interfaces
+Исправить подключение дисков (убрать неправильные пути):
+*/etc/fstab
+Изменить имя компьютера
+*nano /etc/hostname
+Можно изменить имя компьютера, чтобы он быстро определял сам себя:
+*mcedit /etc/hosts
+обновить файлы rkhunter
+*rkhunter --propupd
+
+Узнать текущий адрес в сети tor
+*sudo cat /var/lib/tor/host/hostname
+Удалить текущий адрес в сети tor (он станет новым при следующем запуске tor)
+*sudo rm -virf /var/lib/tor/host/
+Перезагрузить tor
+*/etc/init.d/tor status; /etc/init.d/tor restart; /etc/init.d/tor status; 
+Можно установить имя компьютера из имени узла сети TOR
+*sudo su
+*cat /etc/hostname; truncate --size 0 /etc/hostname; sudo cat /var/lib/tor/host/hostname >> /etc/hostname; cat /etc/hostname;
+
+== Метод сохранения GPT-разделов ==
+*sgdisk --backup=gpt-`date +%Y-%m-%d`.gpt /dev/sda
+Сохранить GPT в файл table
+*sgdisk --load-backup=table.gpt /dev/sdb
+Загрузить GPT устройства из файла table (Опасно! Все данные на диске будут уничтожены в результате!)
+
+== См. также ==
+http://habrahabr.ru/post/261831/ Как примонтировать образ fsa - статья на Хабре
+
+[[Категория:Linux]]
+[[Категория:fsarchiver]]
+[[Категория:Fsa]]
+[[Категория:Fsa-образ]]
+[[Категория:Fsa-слепок]]
+[[Категория:Backup]]
+[[Категория:Бэкап]]
+[[Категория:Восстановление]]
+[[Категория:VDS]]
+[[Категория:scp]]
+[[Категория:Virtualbox]]
+[[Категория:mount]]
+[[Категория:rkhunter]]
+[[Категория:hostname]]
+[[Категория:fstab]]
+[[Категория:network]]
+[[Категория:mbr]]
+[[Категория:dd]]
+[[Категория:fdisk]]
+[[Категория:grub]]
+[[Категория:partimage]]
