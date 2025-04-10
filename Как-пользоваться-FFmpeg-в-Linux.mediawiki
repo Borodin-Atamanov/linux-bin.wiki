@@ -40,7 +40,7 @@ http://ffmpeg.zeranoe.com/
 time for i in *.*; do echo "$i"; ffmpeg -hide_banner -i "$i" 2>&1 | grep "Stream"; pause; done;
 
 == Как сделать dvdrip ==
-*format="mkv"; mkdir -p "$format"; time for i in *.*; do echo $i; time ffmpeg -y -hide_banner -i "$i" -vf yadif,mcdeint=mode=extra_slow:parity=1:qp=10,setsar=1:1,hqdn3d,format=pix_fmts=yuv420p\|yuvj420p -vcodec libx264 -preset veryslow -crf 19 -profile:v baseline -c:a copy -map 0:v? -map 0:a? -map 0:s? -c:s subrip -movflags faststart -max_muxing_queue_size 4096 "$format/${i%.*}.$format"; done;
+*format="mkv"; mkdir -p "$format"; time for i in *.*; do echo $i; time ffmpeg -y -hide_banner -i "$i" -vf yadif,mcdeint=mode=extra_slow:parity=1:qp=10,setsar=1:1,hqdn3d,format=pix_fmts=yuv420p\|yuvj420p -vcodec libx264 -preset veryslow -crf 19 -profile:v baseline -c:a copy -map 0:v? -map 0:a? -map 0:s? -c:s subrip -movflags faststart -max_muxing_queue_size 14096 "$format/${i%.*}.$format"; done;
 
 == Сохранять видео с сетевой web-камеры ==
 NEWDIR="$HOME/screencasts/"; mkdir -p "$NEWDIR"; cd "$NEWDIR"; while true; do timeout 7200 ffmpeg -rtsp_transport tcp -y -i rtsp://brva.ru:45004/unicast -vf format=pix_fmts=yuv420p\|yuvj420p -vf null -af anull,loudnorm=I=-9,aresample=48000 -profile:v baseline -vcodec libx264 -preset veryfast -crf 27  -c:a aac -b:a 80k -movflags faststart -f segment -segment_time 15:00 -reset_timestamps 1 ${NEWDIR}$(date +%Y-%m-%d-%H-%M-%S)-$(printf "%06d" $(($(find . -type f -name "*.*" | wc -l)+1)))-screencast-%06d.mkv; done;
@@ -149,14 +149,14 @@ ffmpeg -y -hide_banner -i "$f" \
 -vf "${vfilters}" \
 -c:v libvpx${vpx} -b:v 0 -crf $crf -pass 2 -deadline best -cpu-used 0 -speed 0 -tile-columns 3 -frame-parallel 1 -auto-alt-ref 1 -lag-in-frames 25  \
 -movflags faststart -map 0:v? -map 0:a? -map 0:s? \
--c:s subrip -movflags faststart -max_muxing_queue_size 4096 \
+-c:s subrip -movflags faststart -max_muxing_queue_size 14096 \
 "${NEWDIR}/${f%.*}.$format"; ) ; done;
 </pre>
 
-crf=33; format="webm"; vfilters="pp=ac/dr/ha/va,setsar=1:1,pad=width='ceil(iw/2)*2':height='ceil(ih/2)*2',scale=h='trunc(min(2160\,ih)/2)*2':w=-2,setsar=1:1,format=pix_fmts=yuv420p"; mkdir -p "$format"; time for i in *.*; do echo $i; time ( ffmpeg  -n -hide_banner -i "$i" -an  -vf "${vfilters}" -c:v libvpx-vp9 -b:v 0 -crf $crf -pass 1  -quality good -speed 4 -frame-parallel 1 -f null -; ffmpeg -y -hide_banner -i "$i" -af "anull,loudnorm=I=-12,aresample=48000" -ac 2 -c:a libopus -b:a 192k  -vf "${vfilters}" -c:v libvpx-vp9 -b:v 0 -crf $crf -pass 2 -deadline best -cpu-used 0 -speed 0 -tile-columns 3 -frame-parallel 1 -auto-alt-ref 1 -lag-in-frames 25  -movflags faststart -map 0:v? -map 0:a? -map 0:s? -c:s subrip -movflags faststart -max_muxing_queue_size 4096 "$format/${i%.*}.$format"; ) ; done;
+crf=33; format="webm"; vfilters="pp=ac/dr/ha/va,setsar=1:1,pad=width='ceil(iw/2)*2':height='ceil(ih/2)*2',scale=h='trunc(min(2160\,ih)/2)*2':w=-2,setsar=1:1,format=pix_fmts=yuv420p"; mkdir -p "$format"; time for i in *.*; do echo $i; time ( ffmpeg  -n -hide_banner -i "$i" -an  -vf "${vfilters}" -c:v libvpx-vp9 -b:v 0 -crf $crf -pass 1  -quality good -speed 4 -frame-parallel 1 -f null -; ffmpeg -y -hide_banner -i "$i" -af "anull,loudnorm=I=-12,aresample=48000" -ac 2 -c:a libopus -b:a 192k  -vf "${vfilters}" -c:v libvpx-vp9 -b:v 0 -crf $crf -pass 2 -deadline best -cpu-used 0 -speed 0 -tile-columns 3 -frame-parallel 1 -auto-alt-ref 1 -lag-in-frames 25  -movflags faststart -map 0:v? -map 0:a? -map 0:s? -c:s subrip -movflags faststart -max_muxing_queue_size 14096 "$format/${i%.*}.$format"; ) ; done;
 
 == Как перекодировать avi в mkv ==
-format="mkv"; mkdir -p "$format"; time for i in *.*; do echo $i; time ffmpeg -y -hide_banner -i "$i" -af "anull,loudnorm=I=-12,aresample=48000" -ac 2 -c:a aac -b:a 192k  -vf null,pp=ac/dr/ha/va,scale=w='trunc(min(3840\,iw)/2)*2':h='trunc(min(2160\,ih)/2)*2':force_original_aspect_ratio=decrease:flags=lanczos,setsar=1:1,pad=width='ceil(iw/2)*2':height='ceil(ih/2)*2',format=pix_fmts=yuv420p\|yuvj420p -vcodec libx264 -preset veryslow -profile:v baseline -crf 22 -map 0:v? -map 0:a? -map 0:s? -c:s subrip -movflags faststart -max_muxing_queue_size 4096 "$format/${i%.*}.$format"; done;
+format="mkv"; mkdir -p "$format"; time for i in *.*; do echo $i; time ffmpeg -y -hide_banner -i "$i" -af "anull,loudnorm=I=-12,aresample=48000" -ac 2 -c:a aac -b:a 192k  -vf null,pp=ac/dr/ha/va,scale=w='trunc(min(3840\,iw)/2)*2':h='trunc(min(2160\,ih)/2)*2':force_original_aspect_ratio=decrease:flags=lanczos,setsar=1:1,pad=width='ceil(iw/2)*2':height='ceil(ih/2)*2',format=pix_fmts=yuv420p\|yuvj420p -vcodec libx264 -preset veryslow -profile:v baseline -crf 22 -map 0:v? -map 0:a? -map 0:s? -c:s subrip -movflags faststart -max_muxing_queue_size 14096 "$format/${i%.*}.$format"; done;
 
 == Как нарезать видео на скриншоты в Linux ==
 
@@ -400,9 +400,9 @@ ffmpeg -f pulse -i alsa_output.pci-0000_38_00.6.analog-stereo.monitor -t 20 cazz
 ffmpeg -f pulse -ac 2 -i alsa_output.pci-0000_38_00.6.analog-stereo.monitor -acodec pcm_s16le $(date +%Y-%m-%d-%H-%M-%S)-sound.wav
 
 === Перекодировать записанный скринкаст для отправки ===
-*format="mkv"; mkdir -p "$format"; time for i in *.*; do echo $i; time ffmpeg -y -hide_banner -i "$i" -af "dynaudnorm=g=1:m=25:r=1:n=0:c=0:s=5" -vf pp=ac/dr/ha/va,scale=1920x1080:flags=lanczos,setsar=1:1,sab,hqdn3d,format=pix_fmts=yuv420p -vcodec libx264 -preset veryslow -crf 27 -movflags faststart -profile:v high -ac 1 -c:a aac -b:a 128k -map 0:v? -map 0:a? -map 0:s? -movflags faststart -max_muxing_queue_size 4096 "$format/${i%.*}.$format"; done;
+*format="mkv"; mkdir -p "$format"; time for i in *.*; do echo $i; time ffmpeg -y -hide_banner -i "$i" -af "dynaudnorm=g=1:m=25:r=1:n=0:c=0:s=5" -vf pp=ac/dr/ha/va,scale=1920x1080:flags=lanczos,setsar=1:1,sab,hqdn3d,format=pix_fmts=yuv420p -vcodec libx264 -preset veryslow -crf 27 -movflags faststart -profile:v high -ac 1 -c:a aac -b:a 128k -map 0:v? -map 0:a? -map 0:s? -movflags faststart -max_muxing_queue_size 14096 "$format/${i%.*}.$format"; done;
 Без звука:
-*format="mp4"; fps=60; mkdir -p "$format"; time for i in *.*; do echo $i; time ffmpeg -y -hide_banner -r $fps -i "$i" -r $fps -an -vf pp=ac/dr/ha/va,hqdn3d,format=pix_fmts=yuv420p -r $fps -vcodec libx264 -preset veryslow -crf 31 -movflags faststart -profile:v high -map 0:v? -map 0:s? -movflags faststart -max_muxing_queue_size 4096 "$format/${i%.*}.$format"; done;
+*format="mp4"; fps=60; mkdir -p "$format"; time for i in *.*; do echo $i; time ffmpeg -y -hide_banner -r $fps -i "$i" -r $fps -an -vf pp=ac/dr/ha/va,hqdn3d,format=pix_fmts=yuv420p -r $fps -vcodec libx264 -preset veryslow -crf 31 -movflags faststart -profile:v high -map 0:v? -map 0:s? -movflags faststart -max_muxing_queue_size 14096 "$format/${i%.*}.$format"; done;
 ==== h265 ====
 <pre>
 format="mkv"; mkdir -p "$format"; time for f in *.*; do echo $f; time ffmpeg  -y -hide_banner -i "$f" \
@@ -411,7 +411,7 @@ format="mkv"; mkdir -p "$format"; time for f in *.*; do echo $f; time ffmpeg  -y
 -acodec libopus -ab 128k \
 -vf pp=ac/dr/ha/va,setsar=1:1,hqdn3d,format=pix_fmts=yuv420p \
 -vcodec libx265 -preset veryslow -profile:v main10 -crf 29 \
--movflags faststart -max_muxing_queue_size 4096 "$format/${f%.*}.$format"; done;
+-movflags faststart -max_muxing_queue_size 14096 "$format/${f%.*}.$format"; done;
 </pre>
 
 ==== Использовать фильтра mpdecimate для того, чтобы заменить слишком похожие кадры на dup ====
@@ -438,7 +438,7 @@ format="mkv"; mkdir -p "$format"; time for f in *.*; do echo $f; time ffmpeg  -y
 Исходное видео 30fps - делаем 60 fps - длительность уменьшится в 2 раза
  ffmpeg -i 30fps-ALL.mp4 -vcodec h264 -an -r 60 -filter:v "setpts=0.5*PTS" 60fps-all.mp4
 === Увеличить скорость видео, выкидывая кадры ===
-fps=30; speedup=8; format="mkv"; origin_fps=$((fps*speedup)); mkdir -p "$format"; time for i in *.*; do echo $i; time ffmpeg -y -hide_banner -r $origin_fps -i "$i" -r $fps -an -vf pp=ac/dr/ha/va,setsar=1:1,hqdn3d,format=pix_fmts=yuv420p,scale=w='trunc(min(1920\,iw)/2)*2':h='trunc(min(1080\,ih)/2)*2':force_original_aspect_ratio=decrease:flags=lanczos,setsar=1:1,pad=width='ceil(iw/2)*2':height='ceil(ih/2)*2' -vcodec libx264 -preset veryslow -crf 19 -profile:v baseline -c:a copy -map 0:v? -map 0:a? -map 0:s? -c:s subrip -movflags faststart -max_muxing_queue_size 4096 "$format/${i%.*}.$format"; done;
+fps=30; speedup=8; format="mkv"; origin_fps=$((fps*speedup)); mkdir -p "$format"; time for i in *.*; do echo $i; time ffmpeg -y -hide_banner -r $origin_fps -i "$i" -r $fps -an -vf pp=ac/dr/ha/va,setsar=1:1,hqdn3d,format=pix_fmts=yuv420p,scale=w='trunc(min(1920\,iw)/2)*2':h='trunc(min(1080\,ih)/2)*2':force_original_aspect_ratio=decrease:flags=lanczos,setsar=1:1,pad=width='ceil(iw/2)*2':height='ceil(ih/2)*2' -vcodec libx264 -preset veryslow -crf 19 -profile:v baseline -c:a copy -map 0:v? -map 0:a? -map 0:s? -c:s subrip -movflags faststart -max_muxing_queue_size 14096 "$format/${i%.*}.$format"; done;
 
 === Сделать gif из нескольких изображений ===
 fps=0.7; ext=$(ls -1 -p | grep -v / | head -n 1); ext="\*.${ext##*.}"; ext=${ext:1}; echo "${ext}"; time ffmpeg -hide_banner -r $fps -f image2 -pattern_type glob -i "$ext" -r $fps -vf setsar=1:1,scale=w='trunc(min(1080\,iw)/2)*2':h='trunc(min(1080\,ih)/2)*2':force_original_aspect_ratio=decrease:flags=lanczos,pad=width='ceil(iw/2)*2':height='ceil(ih/2)*2',setsar=1:1 "z-`date "+%F-%H-%M-%S"`-$fps-fps.gif";
@@ -575,7 +575,7 @@ time ffmpeg -hide_banner -i "0.mkv" -i "1.mkv" -map 0:v -map 1:a -map 0:a -codec
 
 == Crop ==
 === Квадратное видео ===
-format="mkv"; mkdir -p "$format"; time for i in *.*; do ffmpeg -y -hide_banner -i "$i"  -af anull,loudnorm=I=-9,aresample=48000 -vf null,pp=ac/dr/ha/va,deshake='edge=mirror:filename=${format}/${i%.*}-shake.txt',crop="out_w=in_h",crop="in_h",setdar=1:1,setsar=1:1,hqdn3d,smartblur,unsharp,format=pix_fmts=yuv420p\|yuvj420p -c:all copy -vcodec libx264 -preset veryfast -crf 24 -movflags faststart -profile:v baseline -c:a aac -ac 2 -b:a 192k  -map 0:v? -map 0:a? -map 0:s? -c:s subrip -movflags faststart -max_muxing_queue_size 4096 "$format/${i%.*}.$format"; done;
+format="mkv"; mkdir -p "$format"; time for i in *.*; do ffmpeg -y -hide_banner -i "$i"  -af anull,loudnorm=I=-9,aresample=48000 -vf null,pp=ac/dr/ha/va,deshake='edge=mirror:filename=${format}/${i%.*}-shake.txt',crop="out_w=in_h",crop="in_h",setdar=1:1,setsar=1:1,hqdn3d,smartblur,unsharp,format=pix_fmts=yuv420p\|yuvj420p -c:all copy -vcodec libx264 -preset veryfast -crf 24 -movflags faststart -profile:v baseline -c:a aac -ac 2 -b:a 192k  -map 0:v? -map 0:a? -map 0:s? -c:s subrip -movflags faststart -max_muxing_queue_size 14096 "$format/${i%.*}.$format"; done;
 
 === Crop из 4:3 в 16:9, scale в 4k ===
 Используются все jpg/png-файлы в текущей директории
@@ -585,7 +585,7 @@ format="mkv"; mkdir -p "$format"; time for i in *.*; do ffmpeg -y -hide_banner -
 Использовать нижнюю часть кадра для результата 16:9
 *DIR="../crop16x9-`basename \`pwd\``"; mkdir -pv "$DIR"; fps=30; ext=$(ls -1 -p | grep -v / | head -n 1); ext="\*.${ext##*.}"; ext=${ext:1}; echo "${ext}";  time  ffmpeg  -hide_banner -r $fps -f image2 -pattern_type glob -i "$ext"  -r $fps -vf crop="w=in_w:h=in_w/16*9:x=(in_w-out_w)/2:y=9000",setdar=16:9,setsar=1:1 -qscale:v 0 -f image2 "$DIR/%010d.${ext:2}";
 Использовать все видео в папке. Авто-уровни, rescale в FullHD
-*format="mkv"; mkdir -p "$format"; time for i in *.*; do ffmpeg -y  -hide_banner  -i "$i" -af "anull" -vf null,pp=ac/al\|fullyrange/dr/ha/va,normalize=blackpt=black:whitept=white:smoothing=7:independence=0,crop="in_w:in_w/16*9",scale=1920x1080:flags=lanczos,setdar=16:9,setsar=1:1,unsharp -af aresample=48000 -vf format=pix_fmts=yuv420p\|yuvj420p -vcodec libx264 -preset veryfast -crf 16 -movflags faststart  -profile:v baseline -c:a aac -b:a 128k  -map 0:v? -map 0:a? -map 0:s? -c:s subrip -movflags faststart -max_muxing_queue_size 4096 "$format/${i%.*}.$format"; done;
+*format="mkv"; mkdir -p "$format"; time for i in *.*; do ffmpeg -y  -hide_banner  -i "$i" -af "anull" -vf null,pp=ac/al\|fullyrange/dr/ha/va,normalize=blackpt=black:whitept=white:smoothing=7:independence=0,crop="in_w:in_w/16*9",scale=1920x1080:flags=lanczos,setdar=16:9,setsar=1:1,unsharp -af aresample=48000 -vf format=pix_fmts=yuv420p\|yuvj420p -vcodec libx264 -preset veryfast -crf 16 -movflags faststart  -profile:v baseline -c:a aac -b:a 128k  -map 0:v? -map 0:a? -map 0:s? -c:s subrip -movflags faststart -max_muxing_queue_size 14096 "$format/${i%.*}.$format"; done;
 
 == Применить разные фильтры ко всем изображениям в папке ==
 *for filter in inflate amplify atadenoise hqdn3d eq fftdnoiz  deflicker deband deblock deflate pp=hb/vb/dr/tn/al pp7 pseudocolor  palettegen dctdnoiz=15:n=4 dctdnoiz=4.5 unsharp qp='2+2*sin(PI*qp)' fftfilt=dc_Y=0:weight_Y='1+squish(1-(Y+X)/100)' colorlevels=rimax=0.902:gimax=0.902:bimax=0.902 bm3d chromanr avgblur smartblur bbox sobel super2xsai swapuv thistogram  threshold tmedian chromakey=green colorkey=green rgbashift roberts sab boxblur gblur geq gradfun histeq vectorscope vibrance vignette xbr life vaguedenoiser histogram hqx=2; do DIR=$(echo ${filter} | sed 's/[^a-zA-Z0-9]//g'); mkdir -pv "$DIR"; ext=$(ls *.* -F | grep -v / -1 | head -n 1); ext="\*.${ext##*.}"; ext=${ext:1}; echo "${ext}"; time ffmpeg -hide_banner -r 30 -y -f image2 -pattern_type glob -i "$ext" -r 30 -vf "${filter}" -qscale:v 0 -f image2 "$DIR/%010d.png"; done;
@@ -593,13 +593,13 @@ format="mkv"; mkdir -p "$format"; time for i in *.*; do ffmpeg -y -hide_banner -
 
 == Экспорт всех кадров из всех видео в изображения с применением фильтров ==
 Для всех файлов, применяем фильтры
-*DIR='extract'; time for i in *.*; do echo "$i"; mkdir -p "$DIR/$i"; date; time ffmpeg -y -hide_banner -i "$i" -max_muxing_queue_size 4096 -vf pp=ac/dr/ha/va,atadenoise=0a=0.2:0b=0.4:1a=0.2:1b=0.4:2a=0.2:2b=0.4:s=13,hqdn3d,format=pix_fmts=yuv420p\|yuvj420p -qscale:v 0 -f image2 "$DIR/$i/$i-%09d.jpg"; cp --interactive --archive --link --dereference --recursive --strip-trailing-slashes --verbose "$DIR/$i/." "$DIR/$i/"; done;
+*DIR='extract'; time for i in *.*; do echo "$i"; mkdir -p "$DIR/$i"; date; time ffmpeg -y -hide_banner -i "$i" -max_muxing_queue_size 14096 -vf pp=ac/dr/ha/va,atadenoise=0a=0.2:0b=0.4:1a=0.2:1b=0.4:2a=0.2:2b=0.4:s=13,hqdn3d,format=pix_fmts=yuv420p\|yuvj420p -qscale:v 0 -f image2 "$DIR/$i/$i-%09d.jpg"; cp --interactive --archive --link --dereference --recursive --strip-trailing-slashes --verbose "$DIR/$i/." "$DIR/$i/"; done;
 
 С качественным деинтерлейзингом deinterlace и кропом.
-*DIR='extract'; time for i in *.*; do echo "$i"; mkdir -p "$DIR"; date; sleep 0.35; time ffmpeg -y  -hide_banner -i "$i" -max_muxing_queue_size 4096 -vf mcdeint=mode=extra_slow:parity=1:qp=10,crop="w=720:h=436:x=0:y=70",setsar=1:1 -qscale:v 0 -f image2 "$DIR/${i%.*}-%05d.png"; done;
+*DIR='extract'; time for i in *.*; do echo "$i"; mkdir -p "$DIR"; date; sleep 0.35; time ffmpeg -y  -hide_banner -i "$i" -max_muxing_queue_size 14096 -vf mcdeint=mode=extra_slow:parity=1:qp=10,crop="w=720:h=436:x=0:y=70",setsar=1:1 -qscale:v 0 -f image2 "$DIR/${i%.*}-%05d.png"; done;
 
 == Применить аудио и видео фильтры ко всем видео в папке ==
-format="mkv"; mkdir -p "$format"; time for i in *.*; do time ffmpeg -y  -hide_banner  -i "$i" -af "anull,loudnorm=I=-8,aresample=48000" -vf null,pp=ac/al\|fullyrange/dr/ha/va,normalize=blackpt=black:whitept=white:smoothing=7:independence=0,hqdn3d,unsharp,format=pix_fmts=yuv420p\|yuvj420p -af aresample=48000 -c:all copy -vcodec libx264 -preset veryfast -crf 16 -movflags faststart  -profile:v baseline -c:a aac -b:a 128k  -map 0:v? -map 0:a? -map 0:s? -c:s subrip -movflags faststart -max_muxing_queue_size 4096 "$format/${i%.*}.$format"; done;
+format="mkv"; mkdir -p "$format"; time for i in *.*; do time ffmpeg -y  -hide_banner  -i "$i" -af "anull,loudnorm=I=-8,aresample=48000" -vf null,pp=ac/al\|fullyrange/dr/ha/va,normalize=blackpt=black:whitept=white:smoothing=7:independence=0,hqdn3d,unsharp,format=pix_fmts=yuv420p\|yuvj420p -af aresample=48000 -c:all copy -vcodec libx264 -preset veryfast -crf 16 -movflags faststart  -profile:v baseline -c:a aac -b:a 128k  -map 0:v? -map 0:a? -map 0:s? -c:s subrip -movflags faststart -max_muxing_queue_size 14096 "$format/${i%.*}.$format"; done;
 
 == Извлечь все ключевые кадры из видео ==
  time ffmpeg  -hide_banner -i video.mp4 -vf "select=eq(pict_type\,I)" -vsync vfr frame-%05d.png
@@ -627,7 +627,7 @@ format="mkv"; mkdir -p "$format"; time for i in *.*; do time ffmpeg -y  -hide_ba
 *time ffmpeg  -hide_banner -i in.mkv -codec copy -f segment -segment_time 60 -reset_timestamps 1 -map 0:v -map 0:s %04d.mkv
 
 Разрезать все файлы в папке
-*DIR='parts'; time for i in *.*; do echo "$i"; mkdir -p "$DIR"; date; time ffmpeg -y  -hide_banner -i "$i" -max_muxing_queue_size 4096 -codec copy -f segment -segment_time 00:21:30 -reset_timestamps 1 -map 0 -movflags faststart  "$DIR/${i%.*}-%06d.mkv"; done;
+*DIR='parts'; time for i in *.*; do echo "$i"; mkdir -p "$DIR"; date; time ffmpeg -y  -hide_banner -i "$i" -max_muxing_queue_size 14096 -codec copy -f segment -segment_time 00:21:30 -reset_timestamps 1 -map 0 -movflags faststart  "$DIR/${i%.*}-%06d.mkv"; done;
 
 === Разрезать видео на  кусочки по 0.15 секунд со звуком ===
 *DIR='segments'; mkdir -pv "$DIR"; time for i in *.m*; do time ffmpeg -hide_banner -i "$i" -vf null,format=pix_fmts=yuv420p\|yuvj420p  -map 0 -acodec pcm_s16le -vcodec libx264 -x264-params keyint=1:scenecut=0 -f segment -segment_time 00:00:0.33 -reset_timestamps 1  -crf 10 -profile:v baseline -movflags faststart  "${DIR}/${i%.*}-%04d.mkv"; done;
@@ -654,7 +654,7 @@ mkvmerge "1.flac" --chapters "1.cue" -o "1.mkv"
 === Разрезать все файлы в папке ===
 *DIR='chapters-parts'; time for i in *.*; do echo "$i"; mkdir -pv "$DIR"; date; time mkvmerge --verbose -o "$DIR/${i%.*}.mkv" --split chapters:all  "${i}"; done;
 *DIR='parts'; time for i in *.*; do echo "$i"; mkdir -pv "$DIR"; date; time mkvmerge --verbose -o "$DIR/${i%.*}.mkv" --split 1111M "${i}"; done;
-*DIR='parts'; time for i in *.*; do echo "$i"; mkdir -pv "$DIR"; date; time ffmpeg -y  -hide_banner -i "$i" -max_muxing_queue_size 4096 -codec copy -f segment -segment_time 00:10:00 -reset_timestamps 1 -map 0 -movflags faststart -start_number 1 "$DIR/${i%.*}-%03d.mkv"; done;
+*DIR='parts'; time for i in *.*; do echo "$i"; mkdir -pv "$DIR"; date; time ffmpeg -y  -hide_banner -i "$i" -max_muxing_queue_size 14096 -codec copy -f segment -segment_time 00:10:00 -reset_timestamps 1 -map 0 -movflags faststart -start_number 1 "$DIR/${i%.*}-%03d.mkv"; done;
 *DIR='opus-parts'; time for i in *.*; do echo "$i"; mkdir -pv "$DIR"; date; time ffmpeg -y  -hide_banner -i "$i" -vn -acodec libopus -ab 192k -f segment -segment_time 00:02:00 -reset_timestamps 1 -map 0 -movflags faststart -start_number 1 "$DIR/${i%.*}-%03d.ogg"; done;
 *DIR='mp3-parts'; time for i in *.*; do echo "$i"; mkdir -pv "$DIR"; date; time ffmpeg -y  -hide_banner -i "$i" -vn  -ab 320k -acodec libmp3lame -f segment -segment_time 00:05:00 -reset_timestamps 1 -map 0 -movflags faststart -start_number 1 "$DIR/${i%.*}-%03d.mp3"; done;
 
@@ -804,7 +804,7 @@ rmdir --verbose "$COMPUTEDDIR";
 </pre>
 
 Задаёт вопросы перед обработкой всех файлов в этой папке, с добавлением улучшайзеров, установкой fps в 60, нормализацией звука и проверкой на существование файла с описанием движения в кадре
-*echo -n -e "Select target video fps:\n3 - 30 fps (default)\n6 - 60 fps\nPress 3 or 6: "; read -N 1 case_value; case ${case_value} in [3] | [3] ) fps=30; ;; [6] | [6] ) fps=60; ;; *) fps=30; echo " Default = $fps fps"; ;; esac; echo -e "\n$fps fps"; echo -n -e "Select fps interpolation mode:\n0 - none (fastest, default)\n1 - dup (very fast)\n2 - blend,\n3 - motion interpolate (very slow, very smooth)\nPress 0, 1, 2 or 3: "; read -N 1 fps_interpolation_mode; case ${fps_interpolation_mode} in [0] | [0] ) INTERPOL_MODE='none'; INTERPOL_COMM="";; [1] | [1] ) INTERPOL_MODE='dup'; INTERPOL_COMM=",minterpolate=mi_mode=$INTERPOL_MODE:mc_mode=aobmc:me_mode=bidir:vsbmc=1:fps=$fps";; [2] | [2] ) INTERPOL_MODE='blend'; INTERPOL_COMM=",minterpolate=mi_mode=$INTERPOL_MODE:mc_mode=aobmc:me_mode=bidir:vsbmc=1:fps=$fps";; [3] | [3] ) INTERPOL_MODE='mci'; INTERPOL_COMM=",minterpolate=mi_mode=$INTERPOL_MODE:mc_mode=aobmc:me_mode=bidir:vsbmc=1:fps=$fps";; *) INTERPOL_MODE='dup'; echo "Default=1" ;; esac; echo -e "\nFPS interpolation mode = $INTERPOL_MODE"; echo -n -e "Select target file format:\n1 - mkv, matroska (default)\n4 - mp4\nPress 1 or 4: "; read -N 1 case_value; case ${case_value} in [1] | [1] ) file_format="mkv"; ;; [4] | [4] ) file_format="mp4"; ;; *) file_format="mkv"; echo " Default = $file_format"; ;; esac; echo -e "\nfile_format = $file_format"; LOW_Q_PARAMS='-c:v libx264 -crf 20 -profile:v baseline'; HI_Q_PARAMS='-vcodec libx264 -preset veryfast -crf 10 -profile:v high444 -acodec copy'; echo -n -e "\n\nSelect h264 video encode settings:\n1 - low quality (good for mobile, default '$LOW_Q_PARAMS')\n\n5 - high quality (bigger size, low compatibility with mobile devices '$HI_Q_PARAMS')\n\nPress 1 or 5: "; read -N 1 case_value; case ${case_value} in [1] | [1] ) VIDEO_PARAMS=$LOW_Q_PARAMS; ;; [5] | [5] ) VIDEO_PARAMS=$HI_Q_PARAMS; ;; *) VIDEO_PARAMS=$LOW_Q_PARAMS; echo " Default = $VIDEO_PARAMS"; ;; esac; echo -e "\nVIDEO_PARAMS = $VIDEO_PARAMS"; smoothing=27; time for i in *.{avi,AVI,3gp,3GP,mov,MOV,mp4,MP4,mkv,MKV}; do echo "$i"; DIR='norm'; mkdir -p "$DIR"; ffmpeg -hide_banner -n -i "$i" -filter "loudnorm=I=-10,aresample=48000" -acodec pcm_s32le "$DIR/${i%.*}.wav"; DIR='vidstab'; mkdir -p "$DIR"; if [ -s "${i%.*}.trf" ]; then echo "${i%.*}.trf file exists and is not empty "; else echo "${i%.*}.trf file does not exist, or is empty "; echo "$i"; date; sleep 0.35; ffmpeg -hide_banner -y -i "$i" -an -max_muxing_queue_size 4096 -vf vidstabdetect=mincontrast=0.09:shakiness=10:accuracy=15:result="${i%.*}.trf":show=0 -vsync 0 -f null -; fi; ffmpeg -hide_banner -y -i "norm/${i%.*}.wav" -i "$i" -map 0:a -map 1:v -max_muxing_queue_size 4096 -vf vidstabtransform=smoothing=$smoothing:zoom=0:crop=keep:optzoom=0:interpol=bicubic:debug=0:input="${i%.*}.trf",pp=ac,normalize=blackpt=black:whitept=white:smoothing=5:independence=1,hqdn3d=4.0:3.0:6.0:4.5$INTERPOL_COMM $VIDEO_PARAMS -af aresample=48000 -c:a aac -ac 2 -b:a 128k  -movflags faststart -vsync 0 "$DIR/${i%.*}.$file_format"; done;
+*echo -n -e "Select target video fps:\n3 - 30 fps (default)\n6 - 60 fps\nPress 3 or 6: "; read -N 1 case_value; case ${case_value} in [3] | [3] ) fps=30; ;; [6] | [6] ) fps=60; ;; *) fps=30; echo " Default = $fps fps"; ;; esac; echo -e "\n$fps fps"; echo -n -e "Select fps interpolation mode:\n0 - none (fastest, default)\n1 - dup (very fast)\n2 - blend,\n3 - motion interpolate (very slow, very smooth)\nPress 0, 1, 2 or 3: "; read -N 1 fps_interpolation_mode; case ${fps_interpolation_mode} in [0] | [0] ) INTERPOL_MODE='none'; INTERPOL_COMM="";; [1] | [1] ) INTERPOL_MODE='dup'; INTERPOL_COMM=",minterpolate=mi_mode=$INTERPOL_MODE:mc_mode=aobmc:me_mode=bidir:vsbmc=1:fps=$fps";; [2] | [2] ) INTERPOL_MODE='blend'; INTERPOL_COMM=",minterpolate=mi_mode=$INTERPOL_MODE:mc_mode=aobmc:me_mode=bidir:vsbmc=1:fps=$fps";; [3] | [3] ) INTERPOL_MODE='mci'; INTERPOL_COMM=",minterpolate=mi_mode=$INTERPOL_MODE:mc_mode=aobmc:me_mode=bidir:vsbmc=1:fps=$fps";; *) INTERPOL_MODE='dup'; echo "Default=1" ;; esac; echo -e "\nFPS interpolation mode = $INTERPOL_MODE"; echo -n -e "Select target file format:\n1 - mkv, matroska (default)\n4 - mp4\nPress 1 or 4: "; read -N 1 case_value; case ${case_value} in [1] | [1] ) file_format="mkv"; ;; [4] | [4] ) file_format="mp4"; ;; *) file_format="mkv"; echo " Default = $file_format"; ;; esac; echo -e "\nfile_format = $file_format"; LOW_Q_PARAMS='-c:v libx264 -crf 20 -profile:v baseline'; HI_Q_PARAMS='-vcodec libx264 -preset veryfast -crf 10 -profile:v high444 -acodec copy'; echo -n -e "\n\nSelect h264 video encode settings:\n1 - low quality (good for mobile, default '$LOW_Q_PARAMS')\n\n5 - high quality (bigger size, low compatibility with mobile devices '$HI_Q_PARAMS')\n\nPress 1 or 5: "; read -N 1 case_value; case ${case_value} in [1] | [1] ) VIDEO_PARAMS=$LOW_Q_PARAMS; ;; [5] | [5] ) VIDEO_PARAMS=$HI_Q_PARAMS; ;; *) VIDEO_PARAMS=$LOW_Q_PARAMS; echo " Default = $VIDEO_PARAMS"; ;; esac; echo -e "\nVIDEO_PARAMS = $VIDEO_PARAMS"; smoothing=27; time for i in *.{avi,AVI,3gp,3GP,mov,MOV,mp4,MP4,mkv,MKV}; do echo "$i"; DIR='norm'; mkdir -p "$DIR"; ffmpeg -hide_banner -n -i "$i" -filter "loudnorm=I=-10,aresample=48000" -acodec pcm_s32le "$DIR/${i%.*}.wav"; DIR='vidstab'; mkdir -p "$DIR"; if [ -s "${i%.*}.trf" ]; then echo "${i%.*}.trf file exists and is not empty "; else echo "${i%.*}.trf file does not exist, or is empty "; echo "$i"; date; sleep 0.35; ffmpeg -hide_banner -y -i "$i" -an -max_muxing_queue_size 14096 -vf vidstabdetect=mincontrast=0.09:shakiness=10:accuracy=15:result="${i%.*}.trf":show=0 -vsync 0 -f null -; fi; ffmpeg -hide_banner -y -i "norm/${i%.*}.wav" -i "$i" -map 0:a -map 1:v -max_muxing_queue_size 14096 -vf vidstabtransform=smoothing=$smoothing:zoom=0:crop=keep:optzoom=0:interpol=bicubic:debug=0:input="${i%.*}.trf",pp=ac,normalize=blackpt=black:whitept=white:smoothing=5:independence=1,hqdn3d=4.0:3.0:6.0:4.5$INTERPOL_COMM $VIDEO_PARAMS -af aresample=48000 -c:a aac -ac 2 -b:a 128k  -movflags faststart -vsync 0 "$DIR/${i%.*}.$file_format"; done;
 
 == Найти и слишком похожие повторяющиеся кадры и перенести их в отдельную папку ==
 *<nowiki>DIR='repeated_frames'; min_diff=0.997; mkdir -pv "$DIR"; thisfile=''; prevfile=''; time for i in *.*; do echo "$i"; thisfile="$i"; diff_command="compare -metric NCC $prevfile $thisfile -compose src QQQ-diff.png"; difference=$(($diff_command) 2>&1); if [[ "$thisfile" != "$prevfile" ]] && [[ 1 -eq "$(echo "${difference} > ${min_diff}" | bc)" ]] && [[ -f "$prevfile" ]] && [[ -f "$thisfile" ]]; then echo -n ""; echo "Move file, 'cause $prevfile == $thisfile)"; mv -v "$thisfile" "$DIR/$thisfile"; sleep 0; else echo "${difference} < ${min_diff}  nothing to do"; prevfile="$thisfile"; fi; done;</nowiki>
@@ -1112,85 +1112,85 @@ echo "All jobs done"; );
 
 == Сгенерировать промежуточные кадры через gmic ==
 Делит видео на сегменты, потом каждый сегмент на кадры. Преобразует 25 кадров в секунду в 75 кадров в секунду, а потом из 75 делает 60.
-*function pause() { date; echo read -p "Press any key to continue"; }; mkdir -p "segments"; ffmpeg -i 123.mkv -codec copy -f segment -reset_timestamps 1 segments/%06d.mkv; cd "segments"; pause; time for i in *.mkv; do echo "$i"; date; sleep 0.05; rm -fvr "../extract/"; mkdir -p "../extract/"; ffmpeg -y -i "$i" -max_muxing_queue_size 4096 -filter "smartblur=lr=1.5:ls=-0.25:lt=-3.5:cr=0.75:cs=0.250:ct=0.5" -qscale:v 0 -f image2 "../extract/%010d.png"; pause; cd "../extract/"; pause; morph-images 3; pause; fps=75; mkdir -p "../ready/"; ffmpeg -fflags +bitexact -flags:v +bitexact -flags:a +bitexact -r $fps -f image2 -i "morph/%011d.png" -filter "minterpolate='mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:fps=60:mb_size=16:search_param=128'" -r 60 -pix_fmt yuv444p -vcodec libx264 -profile high444 -tune grain -preset slower -crf 12 -movflags faststart "../ready/$i"; pause; cd "../segments/"; mkdir -p "../ready-mux/"; ffmpeg -i "../ready/$i" -i "../segments/$i" -map 0:v -map 1:a -codec copy "../ready-mux/$i"; pause; sleep 0.3; done;
+*function pause() { date; echo read -p "Press any key to continue"; }; mkdir -p "segments"; ffmpeg -i 123.mkv -codec copy -f segment -reset_timestamps 1 segments/%06d.mkv; cd "segments"; pause; time for i in *.mkv; do echo "$i"; date; sleep 0.05; rm -fvr "../extract/"; mkdir -p "../extract/"; ffmpeg -y -i "$i" -max_muxing_queue_size 14096 -filter "smartblur=lr=1.5:ls=-0.25:lt=-3.5:cr=0.75:cs=0.250:ct=0.5" -qscale:v 0 -f image2 "../extract/%010d.png"; pause; cd "../extract/"; pause; morph-images 3; pause; fps=75; mkdir -p "../ready/"; ffmpeg -fflags +bitexact -flags:v +bitexact -flags:a +bitexact -r $fps -f image2 -i "morph/%011d.png" -filter "minterpolate='mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:fps=60:mb_size=16:search_param=128'" -r 60 -pix_fmt yuv444p -vcodec libx264 -profile high444 -tune grain -preset slower -crf 12 -movflags faststart "../ready/$i"; pause; cd "../segments/"; mkdir -p "../ready-mux/"; ffmpeg -i "../ready/$i" -i "../segments/$i" -map 0:v -map 1:a -codec copy "../ready-mux/$i"; pause; sleep 0.3; done;
 
 
-[[Категория:sox]]
-[[Категория:Android]]
-[[Категория:Audio]]
-[[Категория:avconv]]
-[[Категория:Avconv]]
-[[Категория:avconv]]
-[[Категория:avi]]
-[[Категория:Avi]]
-[[Категория:avi]]
-[[Категория:Awk]]
-[[Категория:bash]]
-[[Категория:Codec]]
-[[Категория:Codecs]]
-[[Категория:console]]
-[[Категория:demux]]
-[[Категория:demuxing]]
-[[Категория:/dev]]
-[[Категория:dvd]]
-[[Категория:dvdrip]]
-[[Категория:Ffmpeg]]
-[[Категория:ffmpeg]]
-[[Категория:Ffmpeg]]
-[[Категория:Jpeg]]
-[[Категория:jpg]]
-[[Категория:Kubuntu]]
-[[Категория:Linux]]
-[[Категория:linux]]
-[[Категория:Linux]]
-[[Категория:mkv]]
-[[Категория:Mov]]
-[[Категория:mp4]]
-[[Категория:mux]]
-[[Категория:muxing]]
-[[Категория:Ogg]]
-[[Категория:pcm]]
-[[Категория:png]]
-[[Категория:rip]]
-[[Категория:Screencast]]
-[[Категория:Screenshot]]
-[[Категория:Screenlist]]
-[[Категория:Скринлист]]
-[[Категория:Screenshots]]
-[[Категория:shell]]
-[[Категория:spy]]
-[[Категория:Ubuntu]]
-[[Категория:ubuntu]]
-[[Категория:Ubuntu]]
-[[Категория:Ubuntu linux]]
-[[Категория:Video]]
-[[Категория:video]]
-[[Категория:Video]]
-[[Категория:video0]]
-[[Категория:wav]]
-[[Категория:Web-камеры]]
-[[Категория:Аудио]]
-[[Категория:безопасность]]
-[[Категория:Видео]]
-[[Категория:видео]]
-[[Категория:Видео]]
-[[Категория:видеонаблюдение]]
-[[Категория:видеорегистратор]]
-[[Категория:демуксинг]]
-[[Категория:Как]]
-[[Категория:Камеры]]
-[[Категория:конвертация]]
-[[Категория:Конвертер]]
-[[Категория:Конвертирование]]
-[[Категория:Консоль]]
-[[Категория:муксинг]]
-[[Категория:Обработка видео]]
-[[Категория:Обработка изображений]]
-[[Категория:редактирование видео]]
-[[Категория:Скринкаст]]
-[[Категория:Скринкасты]]
-[[Категория:Скриншот]]
-[[Категория:Скриншоты]]
-[[Категория:img2txt]]
-[[Категория:caca]]
-[[Категория:cacaview]]
+#sox
+#Android
+#Audio
+#avconv
+#Avconv
+#avconv
+#avi
+#Avi
+#avi
+#Awk
+#bash
+#Codec
+#Codecs
+#console
+#demux
+#demuxing
+#/dev
+#dvd
+#dvdrip
+#Ffmpeg
+#ffmpeg
+#Ffmpeg
+#Jpeg
+#jpg
+#Kubuntu
+#Linux
+#linux
+#Linux
+#mkv
+#Mov
+#mp4
+#mux
+#muxing
+#Ogg
+#pcm
+#png
+#rip
+#Screencast
+#Screenshot
+#Screenlist
+#Скринлист
+#Screenshots
+#shell
+#spy
+#Ubuntu
+#ubuntu
+#Ubuntu
+#Ubuntu linux
+#Video
+#video
+#Video
+#video0
+#wav
+#Web-камеры
+#Аудио
+#безопасность
+#Видео
+#видео
+#Видео
+#видеонаблюдение
+#видеорегистратор
+#демуксинг
+#Как
+#Камеры
+#конвертация
+#Конвертер
+#Конвертирование
+#Консоль
+#муксинг
+#Обработка видео
+#Обработка изображений
+#редактирование видео
+#Скринкаст
+#Скринкасты
+#Скриншот
+#Скриншоты
+#img2txt
+#caca
+#cacaview
