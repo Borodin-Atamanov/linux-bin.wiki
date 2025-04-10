@@ -537,6 +537,11 @@ wget brva.ru/1v; MD5=`md5sum "1v" | awk '{ print $1 }'`; ATTACH_FILE="${MD5}-1v.
 == Добавить звуковые дорожки из одного файла в другой ==
 time ffmpeg -hide_banner -i "0.mkv" -i "1.mkv" -map 0:v -map 1:a -map 0:a -codec copy -movflags faststart "result.mkv"
 
+== Hardsub субтитры отрендерить в видео ==
+*format="mkv"; fps=30; mkdir -p "$format"; time for i in *.[mM]*; do echo $i; time ffmpeg -y -hide_banner -i "$i" -i "${i%.*}.srt" -vf fps=fps=${fps},scale=w='trunc(min(1920\,iw)/2)*2':h='trunc(min(1920\,ih)/2)*2':force_original_aspect_ratio=decrease:flags=lanczos,setsar=1:1,pp=ac/dr/ha/va,subtitles=filename=${i%.*}.srt:force_style='Fontsize=11',setsar=1:1,sab,hqdn3d,format=pix_fmts=yuv420p -vcodec libx264 -preset veryfast -crf 27 -movflags faststart -profile:v main -c:a copy -map 0:v? -map 0:a? -map 1 -movflags faststart -max_muxing_queue_size 14096 "$format/${i%.*}.$format"; done;
+
+Субтитры берёт из srt файла с тем же именем
+
 == Как закодировать видео для android ==
  ffmpeg -strict experimental -i /media/disk140/upload/films/Эмма.avi -s 480x320 -vcodec mpeg4 -acodec  aac -ac 1 -r 12 -ab 48000 -aspect 3:2 /media/disk140/upload/films/emma-all-44100kHz-480x320x12f-acc48kbps.mp4
 
