@@ -388,8 +388,8 @@ fps=0.1001; ffmpeg_path='ffmpeg'; NEWDIR="$HOME/screencasts/"; CUR_RESOLUTION=`x
 *NEWDIR="/mnt/ssdata/screencasts37"; mkdir -p $NEWDIR; cd $NEWDIR; while true; do sleep 10; avconv -f x11grab -s 1920x1080 -i :0.0 $(($(find . -type f -name "*-screen.png" | wc -l)+1))-screen.png; done;
 
 === Попробовать записать звук с разных устройств, с разным количеством каналов (обычно количество каналов "2" работает) ===
-*ARRAY_IDS=`ffmpeg -hide_banner -sources pulse`; ARRAY_IDS=( $ARRAY_IDS ); IFS=$'\n' ARRAY_IDS=($(sort --unique <<<"${ARRAY_IDS[*]}")); unset IFS; echo "${ARRAY_IDS[*]}" | tee -a "DEVICE_ID.csv"; for DEVICE_ID in "${ARRAY_IDS[@]}"; do for CHANNELS in 2; do echo "${DEVICE_ID}---ac=${CHANNELS}"; ID=$(echo "${DEVICE_ID}-${CHANNELS}" | sed 's/[^0-9A-Za-z]*//g'); echo $ID; command="ffmpeg -hide_banner -y -f pulse -i "${DEVICE_ID}" -af \"anull,loudnorm=I=-12,aresample=48000\" -ac ${CHANNELS} -t 5 \"${ID}.wav\""; echo $command; eval $command; done; done;
-Сначала получить список всех возможных устройств, попробовать записать звук с каждого устройства.
+*ARRAY_IDS=`ffmpeg -hide_banner -sources pulse`; ARRAY_IDS=(${ARRAY_IDS//\\n/ }); unset IFS; echo "${ARRAY_IDS[*]}" | tee -a "DEVICE_ID.csv"; for DEVICE_ID in "${ARRAY_IDS[@]}"; do for CHANNELS in 2; do echo "${DEVICE_ID}---ac=${CHANNELS}"; ID=$(echo "${DEVICE_ID}-${CHANNELS}" | sed 's/[^0-9A-Za-z]*//g'); command="ffmpeg -hide_banner -f pulse -i \"${DEVICE_ID}\" -ac ${CHANNELS} -t 5 \"${ID}.wav\""; echo $command; eval $command; done; done
+
 ==== Посмотреть звуковые устройства-источники записи ====
 *ffmpeg -hide_banner -sources
 или
