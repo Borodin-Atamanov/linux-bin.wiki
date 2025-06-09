@@ -309,6 +309,9 @@ for i in *.*; do echo "$i"; ffmpeg -y -hide_banner -i "$i" -to 00:00:${DURATION}
 == Запись звука с микрофона ==
 *ffmpeg -f pulse -ac 2 -i default -ac 2 -acodec  libvorbis -ab 192k $(date +%Y-%m-%d-%H-%M-%S)-sound.ogg
 
+=== Запись звука системного и с микрофона в левый и правый каналы стерео ===
+*ffmpeg -f pulse -i alsa_output.pci-0000_02_00.6.analog-stereo.monitor -f pulse -i alsa_input.pci-0000_02_00.6.analog-stereo -filter_complex "[0:a]pan=mono|c0=c0[a1];[1:a]pan=mono|c0=c0[a2];[a1][a2]amerge=inputs=2[aout]" -map "[aout]" -ac 2 -acodec libvorbis -ab 256k "$(date +%Y-%m-%d-%H-%M-%S)-stereo.ogg"
+
 == Как записать скринкаст в ubuntu ==
 === Создать виртуальную web-камеру в системе, транслировать на неё рабочий стол ===
 Под root:
