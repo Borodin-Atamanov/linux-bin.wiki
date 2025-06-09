@@ -320,7 +320,7 @@ for i in *.*; do echo "$i"; ffmpeg -y -hide_banner -i "$i" -to 00:00:${DURATION}
 === Скринкаст в файл ===
 Сразу писать в libx264, Звук wav, yuv420p, делить на файлы каждую минуту, остановка записи через 3+ часа или при нажатии q
 fps лучше выбирать так, чтобы CPU точно справлялся с кодированием
-*FPS=30; FFMPEG_PATH="ffmpeg"; NEWDIR="$HOME/screencasts/"; CUR_RESOLUTION=$(xdpyinfo | grep 'dimensions:' | awk '{print $2}'); echo "Текущее разрешение: $CUR_RESOLUTION"; mkdir -pv "$NEWDIR"; cd "$NEWDIR"; sleep 1; FILE_NAME="$(date +%F-%H-%M-%S)-%06d.mkv"; $FFMPEG_PATH -hide_banner -f pulse -i "alsa_output.pci-0000_02_00.6.analog-stereo.monitor" -r "$FPS" -f x11grab -s "$CUR_RESOLUTION" -i :0.0 -vf "null,scale=1920:1080:flags=lanczos,setdar=16:9,setsar=1:1,format=yuv420p" -af anull -profile:v main -vcodec libx264 -preset ultrafast -crf 20 -ac 2 -acodec pcm_s32le -movflags faststart -f segment -segment_time 60 -reset_timestamps 1 "$FILE_NAME"
+*FPS=30; FFMPEG_PATH="ffmpeg"; NEWDIR="$HOME/screencasts/"; CUR_RESOLUTION=$(xdpyinfo | grep 'dimensions:' | awk '{print $2}'); echo "Текущее разрешение: $CUR_RESOLUTION"; mkdir -pv "$NEWDIR"; cd "$NEWDIR"; sleep 1; FILE_NAME="$(date +%F-%H-%M-%S)-%06d.mkv"; $FFMPEG_PATH -hide_banner -f pulse -i "alsa_output.pci-0000_02_00.6.analog-stereo.monitor" -r "$FPS" -f x11grab -s "$CUR_RESOLUTION" -i :0.0 -vf "null,scale=1920:1080:flags=lanczos,setdar=16:9,setsar=1:1,format=yuv420p" -af anull -profile:v main -vcodec libx264 -preset ultrafast -crf 20 -ac 1 -acodec pcm_s32le -movflags faststart -f segment -segment_time 60 -reset_timestamps 1 "$FILE_NAME"
 
 ==== Писать скринкаст только если есть активность пользователя (мышь или клавиатура) ====
 <pre>
