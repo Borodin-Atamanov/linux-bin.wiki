@@ -306,6 +306,9 @@ time (DURATION=21; READYDIR="ready"; mkdir -p "$READYDIR";
 for i in *.*; do echo "$i"; ffmpeg -y -hide_banner -i "$i" -to 00:00:${DURATION} -af "aresample=48000,volume=0.0" -acodec pcm_s24le "${READYDIR}/base.wav"; break; done; for i in *.*; do echo "$i"; ffmpeg -hide_banner -i "${READYDIR}/base.wav" -i "${i}"  -filter_complex aresample=48000,acrossfade=d=${DURATION}:c1=tri:c2=tri -acodec pcm_s24le "${READYDIR}/base-new.wav"; rm "${READYDIR}/base.wav"; mv -v "${READYDIR}/base-new.wav" "${READYDIR}/base.wav"; sleep 0.23; done; echo ffmpeg -y -hide_banner -i "${READYDIR}/base.wav" -af anull,aresample=48000 -ab 320k "${READYDIR}/crossfaded.mp3";)
 </nowiki>
 
+== Запись звука с микрофона ==
+*ffmpeg -f pulse -ac 2 -i default -ac 2 -acodec  libvorbis -ab 192k $(date +%Y-%m-%d-%H-%M-%S)-sound.ogg
+
 == Как записать скринкаст в ubuntu ==
 === Создать виртуальную web-камеру в системе, транслировать на неё рабочий стол ===
 Под root:
