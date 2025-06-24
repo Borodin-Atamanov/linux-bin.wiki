@@ -1496,6 +1496,7 @@ Pj4Kc3RhcnR4cmVmCjIyMQolJUVPRgo=" | base64 -di > "${NEWDIR}/1.pdf"; fi;  time fo
 === Преобразовать PDF в txt разными способами ===
 apt install poppler-utils calibre
 Форматы могут быть любыми: txt, epub
+Конвертировать можно через pdftotext или ebook-convert
 <pre>
 MAX_JOBS=1; \
 format="txt"; \
