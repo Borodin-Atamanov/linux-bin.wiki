@@ -1493,7 +1493,7 @@ NAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA2NiAwMDAw
 MCBuIAowMDAwMDAwMTQ5IDAwMDAwIG4gCnRyYWlsZXIKCjw8Ci9Sb290IDEgMCBSCi9TaXplIDQK
 Pj4Kc3RhcnR4cmVmCjIyMQolJUVPRgo=" | base64 -di > "${NEWDIR}/1.pdf"; fi;  time for i in *.*; do echo $i; pdfattach "${NEWDIR}/1.pdf" "${i}" "${NEWDIR}/2.pdf"; rm -v "${NEWDIR}/1.pdf"; mv -v "${NEWDIR}/2.pdf" "${NEWDIR}/1.pdf"; done;
 
-=== Преобразовать PDF в txt разными способами ===
+=== Преобразовать PDF в epub, txt разными способами ===
 apt install poppler-utils calibre
 Форматы могут быть любыми: txt, epub
 Конвертировать можно через pdftotext или ebook-convert
@@ -1515,6 +1515,25 @@ rmdir --verbose "$COMPUTEDDIR"; \
 echo "All jobs done"; );
 </pre>
 
+=== Убрать поля из PDF ===
+apt install poppler-utils
+<pre>
+MAX_JOBS=1; \
+format="pdf"; \
+NEWDIR="documents-${format}-$(date "+%F-%H-%M-%S")"; \
+TEMPDIR="TEMPDIR"; COMPUTEDDIR="COMPUTED";  \
+mkdir -pv "$NEWDIR"  "$TEMPDIR" "$COMPUTEDDIR"; \
+time ( for f in *.[pP][dD][fF]; do ( echo "   $f"; pdfcrop --verbose --margins '0 0 0 0' --clip "${f}" "${NEWDIR}/${f%.*}.$format"  ; \
+mv -v "$f" "$COMPUTEDDIR/"; \
+) & \
+echo "Current jobs: $( jobs -r -p | wc -l )"; \
+if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
+done; wait; \
+mv -v  "$COMPUTEDDIR"/* ./; \
+rmdir --verbose "$TEMPDIR"; \
+rmdir --verbose "$COMPUTEDDIR"; \
+echo "All jobs done"; );
+</pre>
 
 === Преобразовать в PDF любые офисные форматы ===
 <pre>
