@@ -1727,7 +1727,7 @@ done;
 </pre>
 
 === Соединить обратно ===
-NEWDIR="tiled-$(date "+%F-%H-%M-%S")"; mkdir -pv $NEWDIR; first_file_name=$(ls -1 -p | grep -v / | head -n 1); /usr/bin/time --format=%e magick montage -verbose -monitor *.* -tile 8x6 -geometry +0+0 -interlace plane -background white -quality 100  -define png:compression-level=9 "${NEWDIR}/${first_file_name}"
+NEWDIR="tiled-$(date "+%F-%H-%M-%S")"; mkdir -pv "$NEWDIR"; first_file_name=$(ls -1 -p | grep -v / | head -n 1); /usr/bin/time --format=%e magick montage -verbose -monitor *.* -tile 8x6 -geometry +0+0 -interlace plane -background white -quality 100 -define png:compression-level=9 "${NEWDIR}/${first_file_name}"
 
 == Посчитать среднее от всех изображений, смешать изображения разными способами ==
 *NEWDIR="evaluated-$(date "+%F-%H-%M-%S")"; mkdir -pv "${NEWDIR}"; time for method in Mean Median Min Max RootMeanSquare Multiply Sum; do first_file_name=$(ls -1 -p | grep -v / | head -n 1);  echo -e  "${method}-${first_file_name}"; time timeout 777 magick -verbose -monitor -debug "Command, Coder"  *.* -evaluate-sequence $method -quality 100 -define png:compression-level=9 +repage "${NEWDIR}/${first_file_name%.*}-${method}.png"; done;
