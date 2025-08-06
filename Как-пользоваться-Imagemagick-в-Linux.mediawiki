@@ -649,7 +649,7 @@ echo "All jobs is done";
 
 == Преобразование в jpeg, resize, автоуровни... ==
 === Progressive Jpeg с качеством 94 ===
-quality=94; NEWDIR=jpeg-${quality}; mkdir -pv $NEWDIR; time for i in *.*; do echo $i; /usr/bin/time --format=%e magick "${i}"  -quality ${quality}  -define jpeg:dct-method=float  -interlace JPEG -colorspace sRGB  -sampling-factor 4:2:0 -sampling-factor 4:4:4  "${NEWDIR}/${i%.*}.jpg"; done;
+quality=94; NEWDIR="jpeg-${quality}"; mkdir -pv "$NEWDIR"; time for i in *.*; do echo "$i"; /usr/bin/time --format=%e magick "$i" -quality "$quality" -define jpeg:dct-method=float -interlace JPEG -colorspace sRGB -sampling-factor 4:4:4 -sampling-factor 4:2:0 "${NEWDIR}/${i%.*}.jpg"; done
 
 === Сделать grayscale jpeg без перекодирования ===
 NEWDIR="grayscaled"; mkdir -pv "${NEWDIR}"; mkdir -pv "computed"; time for i in *.*; do echo $i; /usr/bin/time --format=%e jpegtran  -grayscale -copy all -progressive -optimize -outfile "${NEWDIR}"/"${i%.*}.jpeg" "$i"; mv "$i" "computed/"; done; mv -v computed/* ./; rmdir computed;
