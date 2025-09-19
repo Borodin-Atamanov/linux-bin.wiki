@@ -1691,7 +1691,7 @@ NEWDIR="rotated-$(date "+%F-%H-%M-%S")"; mkdir -pv "${NEWDIR}"; mkdir -pv "compu
 ARGBCOLOR="88cbf2f6" NEWDIR="with-border-${ARGBCOLOR}"; mkdir -pv $NEWDIR; ext=$(ls -1 -p | grep -v / | head -n 1); ext="\*.${ext##*.}"; ext=${ext:3}; echo "${ext}"; time for i in *.*; do echo $i; /usr/bin/time --format=%e magick convert "$i"  -antialias -interlace plane  -background white -quality 100 -gravity north -background  "#${ARGBCOLOR}" -splice 0x0.5% +repage -verbose -monitor  "${NEWDIR}/${i%.*}.${ext}"; done;
 
 === Просто соединить изображения в один высокий файл ===
-NEWDIR="vertical-tile-$(date "+%F-%H-%M-%S")"; mkdir -pv $NEWDIR; first_file_name=$(ls -1 -p | grep -v / | head -n 1);  /usr/bin/time --format=%e magick montage -verbose -monitor -debug All *.*   -tile 1x  -geometry +0+0  -interlace JPEG   -define png:compression-level=9 -quality 100  -verbose -monitor "${NEWDIR}/${first_file_name}"
+NEWDIR="vertical-tile-$(date "+%F-%H-%M-%S")"; mkdir -pv "$NEWDIR"; first_file_name=$(ls -1 -p | grep -v / | head -n 1); /usr/bin/time --format=%e magick montage -verbose -monitor -debug All *.* -tile 1x -geometry +0+0 -interlace JPEG -define png:compression-level=9 -quality 100 "${NEWDIR}/${first_file_name}"
 
 == Скопировать изображение по горизонтали несколько раз ==
 WIDTH="3"; IMG="0result.jpg"; CLONES=" ";  time for i in `seq 2 ${WIDTH}`; do echo $i; CLONES=" ${CLONES} +clone "; done; /usr/bin/time --format=%e montage  "${IMG}" ${CLONES} -tile x1  -geometry +0+0 -quality 100 "0result-x${WIDTH}.jpg";
