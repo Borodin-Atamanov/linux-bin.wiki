@@ -1500,10 +1500,28 @@ apt install poppler-utils calibre
 <pre>
 MAX_JOBS=1; \
 format="txt"; \
-NEWDIR="documents-${format}-$(date "+%F-%H-%M-%S")"; \
+NEWDIR="ebook-convert-${format}-$(date "+%F-%H-%M-%S")"; \
 TEMPDIR="TEMPDIR"; COMPUTEDDIR="COMPUTED";  \
 mkdir -pv "$NEWDIR"  "$TEMPDIR" "$COMPUTEDDIR"; \
 time ( for f in *.[pP][dD][fF]; do ( echo "   $f"; ebook-convert "${f}" "${NEWDIR}/${f%.*}.$format"  ; \
+mv -v "$f" "$COMPUTEDDIR/"; \
+) & \
+echo "Current jobs: $( jobs -r -p | wc -l )"; \
+if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
+done; wait; \
+mv -v  "$COMPUTEDDIR"/* ./; \
+rmdir --verbose "$TEMPDIR"; \
+rmdir --verbose "$COMPUTEDDIR"; \
+echo "All jobs done"; );
+</pre>
+
+<pre>
+MAX_JOBS=1; \
+format="txt"; \
+NEWDIR="pdftotext-${format}-$(date "+%F-%H-%M-%S")"; \
+TEMPDIR="TEMPDIR"; COMPUTEDDIR="COMPUTED";  \
+mkdir -pv "$NEWDIR"  "$TEMPDIR" "$COMPUTEDDIR"; \
+time ( for f in *.[pP][dD][fF]; do ( echo "   $f"; pdftotext "${f}" "${NEWDIR}/${f%.*}.$format"  ; \
 mv -v "$f" "$COMPUTEDDIR/"; \
 ) & \
 echo "Current jobs: $( jobs -r -p | wc -l )"; \
