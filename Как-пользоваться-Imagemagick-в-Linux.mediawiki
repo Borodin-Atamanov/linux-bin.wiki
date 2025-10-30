@@ -1872,6 +1872,32 @@ rm -v MAX_JOBS.VALUE; \
 echo "All jobs done"; ); 
 </pre>
 
+== Распознать все изображения и сохранить в txt через Tesseract ==
+<pre>
+MAX_JOBS=1;
+format="txt";
+NEWDIR="OCR-${format}-$(date "+%F-%H-%M-%S")";
+TEMPDIR="TEMPDIR";
+COMPUTEDDIR="COMPUTED";
+mkdir -pv "$NEWDIR" "$TEMPDIR" "$COMPUTEDDIR";
+time (
+  for f in *.*; do
+    (
+      echo "Processing $f"; 
+      tesseract -l eng+rus+esp --psm 1 "$f" "${NEWDIR}/${f%.*}.${format}" ;
+      mv -v "$f" "$COMPUTEDDIR/";
+    ) & 
+    echo "Current jobs: $(jobs -r -p | wc -l)";
+    if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi;
+  done;
+  wait;
+  mv -v "$COMPUTEDDIR"/* ./;
+  rmdir --verbose "$TEMPDIR";
+  rmdir --verbose "$COMPUTEDDIR";
+  echo "All jobs done";
+);
+</pre>
+
 == Преобразовать pdf в png 300 dpi без прозрачности, попытаться обрезать колонтитулы ==
 <pre>
 MAX_JOBS=2; \
