@@ -1493,6 +1493,28 @@ NAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA2NiAwMDAw
 MCBuIAowMDAwMDAwMTQ5IDAwMDAwIG4gCnRyYWlsZXIKCjw8Ci9Sb290IDEgMCBSCi9TaXplIDQK
 Pj4Kc3RhcnR4cmVmCjIyMQolJUVPRgo=" | base64 -di > "${NEWDIR}/1.pdf"; fi;  time for i in *.*; do echo $i; pdfattach "${NEWDIR}/1.pdf" "${i}" "${NEWDIR}/2.pdf"; rm -v "${NEWDIR}/1.pdf"; mv -v "${NEWDIR}/2.pdf" "${NEWDIR}/1.pdf"; done;
 
+=== Преобразовать html в txt разными способами ===
+apt -y install lynx 
+apt -y install pandoc
+<pre>
+MAX_JOBS=4; \
+format="txt"; \
+NEWDIR="ebook-convert-${format}-$(date "+%F-%H-%M-%S")"; \
+TEMPDIR="TEMPDIR"; COMPUTEDDIR="COMPUTED";  \
+mkdir -pv "$NEWDIR"  "$TEMPDIR" "$COMPUTEDDIR"; \
+time ( for f in *.[Hh][Tt][Mm][Ll]; do ( echo "   $f"; lynx -dump -nolist "${f}" > "${NEWDIR}/${f%.*}.$format"  ; \
+mv -v "$f" "$COMPUTEDDIR/"; \
+) & \
+echo "Current jobs: $( jobs -r -p | wc -l )"; \
+if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
+done; wait; \
+mv -v  "$COMPUTEDDIR"/* ./; \
+rmdir --verbose "$TEMPDIR"; \
+rmdir --verbose "$COMPUTEDDIR"; \
+echo "All jobs done"; );
+</pre>
+
+
 === Преобразовать PDF в epub, txt разными способами ===
 apt install poppler-utils calibre
 Форматы могут быть любыми: txt, epub
