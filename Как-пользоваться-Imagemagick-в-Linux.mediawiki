@@ -1497,17 +1497,41 @@ Pj4Kc3RhcnR4cmVmCjIyMQolJUVPRgo=" | base64 -di > "${NEWDIR}/1.pdf"; fi;  time fo
 apt -y install lynx 
 apt -y install pandoc
 <pre>
-MAX_JOBS=4; \
+MAX_JOBS=8; \
 format="txt"; \
-NEWDIR="ebook-convert-${format}-$(date "+%F-%H-%M-%S")"; \
+NEWDIR="convert-${format}-$(date "+%F-%H-%M-%S")"; \
 TEMPDIR="TEMPDIR"; COMPUTEDDIR="COMPUTED";  \
 mkdir -pv "$NEWDIR"  "$TEMPDIR" "$COMPUTEDDIR"; \
-time ( for f in *.[Hh][Tt][Mm][Ll]; do ( echo "   $f"; lynx -dump -nolist "${f}" > "${NEWDIR}/${f%.*}.$format"  ; \
-mv -v "$f" "$COMPUTEDDIR/"; \
+time ( \
+for f in *.[Hh][Tt][Mm][Ll] *.[Hh][Tt][Mm]; do \
+( \
+    echo "   $f"; \
+    # Шаг A: Конвертация в TXT
+    lynx -dump -nolist "${f}" > "${NEWDIR}/${f%.*}.$format" ; \
+    \
+    # Шаг B: Сжатие нескольких пробелов в один
+    sed -i 's/ \+/ /g' "${NEWDIR}/${f%.*}.$format"; \
+    \
+    # 3. ИЗМЕНЕНИЕ: Удаление строки по шаблону + 2 строки ПОСЛЕ
+    # Эта версия НЕ удаляет строку ДО.
+    perl -i -ne '
+      if (/Not included, change data exporting settings to download\./) {
+        $skip = 2; # Устанавливаем счетчик пропуска на 2 (для следующих 2 строк)
+                   # Сама найденная строка просто не печатается
+      } elsif ($skip > 0) {
+        $skip--;     # Уменьшаем счетчик и не печатаем эту строку
+      } else {
+        print;       # Печатаем строку (шаблон не найден, и мы не в режиме пропуска)
+      }
+    ' "${NEWDIR}/${f%.*}.$format"; \
+    \
+    # Шаг C: Перемещение исходного HTML
+    mv -v "$f" "$COMPUTEDDIR/"; \
 ) & \
 echo "Current jobs: $( jobs -r -p | wc -l )"; \
 if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
-done; wait; \
+done; \
+wait; \
 mv -v  "$COMPUTEDDIR"/* ./; \
 rmdir --verbose "$TEMPDIR"; \
 rmdir --verbose "$COMPUTEDDIR"; \
