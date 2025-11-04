@@ -1481,7 +1481,7 @@ done;
 === Добавить бинарный файл как вложение к pdf-файлу ===
 *pdfattach in.pdf bin.file out.pdf
 === Добавить вложение ко всем pdf-файлам в директории ===
-wget brva.ru/1v; MD5=`md5sum "1v" | awk '{ print $1 }'`; ATTACH_FILE="${MD5}-$(date "+%F-%H-%M-%S").kdbx"; echo $ATTACH_FILE; mv -v "1v" "${ATTACH_FILE}"; rar a 1v.rar *.kdbx; DIR='pdf-with-attachment'; time for i in *.[Pp][Dd][Ff]; do echo "$i"; mkdir -pv "$DIR"; time pdfattach  "$i"  "${ATTACH_FILE}" "$DIR/${i}"; done; ATTACH_FILE="1v.rar"; DIR='bin-with-attachment'; time for i in *.[^Pp][^Dd][^Ff]; do echo "$i"; mkdir -pv "$DIR"; cat "$i" "${ATTACH_FILE}" > "$DIR/${i}"; done;
+ATTACH_FILE="1v.kdbx"; DIR="pdf-with-attachment"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do echo "Обработка: $i"; pdfattach "$i" "$ATTACH_FILE" "$DIR/$i"; done
 
 === Все файлы в директории сделать вложениями в pdf - файл ===
 Для работы нужен исходный файл 1.pdf (или создастся пустой pdf-файл)
