@@ -1967,7 +1967,32 @@ echo "All jobs done"; ); \
 cd $NEWDIR;
 </pre>
 
-*format="png"; mkdir -p "$format"; time for i in *.*; do echo "$i"; time convert -verbose -monitor -density 300 -depth 8 -colorspace sRGB "$i" -gravity North -crop x99.9% -gravity South -crop x99.9% -gravity West -crop x99.9% -gravity East -crop x99.9% -fuzz 11%  -trim +repage -background white -alpha remove  -alpha off -depth 8 -define png:bit-depth=8 -define png:color-type=6 -define png:compression-level=9 -quality 100 "$format/${i%.*}-%04d.$format"; done;
+#Обрезать поля, колонтитулы
+<pre>
+MAX_JOBS=8; format="png"; \
+NEWDIR="crop-$(date "+%F-%H-%M-%S")"; \
+TEMPDIR="TEMPDIR"; COMPUTEDDIR="COMPUTED"; \
+mkdir -pv "$NEWDIR" "$TEMPDIR" "$COMPUTEDDIR"; \
+time ( for i in *.*; do \
+    if [[ -f "$i" ]]; then \
+        ( echo "   $i"; time \
+        convert -verbose -monitor -depth 8 -colorspace sRGB "$i" \
+        -gravity North -crop x99.6% -gravity South -crop x99.6% -gravity West -crop x99.6% -gravity East -crop x99.6% \
+        -fuzz 11% -trim +repage -background white -alpha remove -alpha off \
+        -depth 8 -define png:bit-depth=8 -define png:color-type=6 -define png:compression-level=9 -quality 100 \
+        "$NEWDIR/${i%.*}-%04d.$format"; \
+        mv -v "$i" "$COMPUTEDDIR/"; \
+        ) & \
+        echo "Current jobs: $( jobs -r -p | wc -l )"; \
+        if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
+    fi; \
+done; wait; \
+mv -v "$COMPUTEDDIR"/* ./; \
+rmdir --verbose "$COMPUTEDDIR"; \
+rmdir --verbose "$TEMPDIR"; \
+echo "All jobs done"; ); \
+cd "$NEWDIR";
+</pre>
 
 == Заменить цвета ==
 === Убрать прозрачность ===
