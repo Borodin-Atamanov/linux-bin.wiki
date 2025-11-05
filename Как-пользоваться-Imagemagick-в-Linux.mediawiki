@@ -1582,9 +1582,9 @@ echo "All jobs done"; );
 === Убрать поля из PDF ===
 apt install poppler-utils
 <pre>
-MAX_JOBS=1; \
+MAX_JOBS=4; \
 format="pdf"; \
-NEWDIR="documents-${format}-$(date "+%F-%H-%M-%S")"; \
+NEWDIR="crop-${format}-$(date "+%F-%H-%M-%S")"; \
 TEMPDIR="TEMPDIR"; COMPUTEDDIR="COMPUTED";  \
 mkdir -pv "$NEWDIR"  "$TEMPDIR" "$COMPUTEDDIR"; \
 time ( for f in *.[pP][dD][fF]; do ( echo "   $f"; pdfcrop --verbose --margins '0 0 0 0' --clip "${f}" "${NEWDIR}/${f%.*}.$format"  ; \
