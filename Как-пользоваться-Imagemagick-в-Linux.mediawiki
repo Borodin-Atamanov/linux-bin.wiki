@@ -1742,6 +1742,32 @@ NEWDIR="rotated-$(date "+%F-%H-%M-%S")"; mkdir -pv "${NEWDIR}"; mkdir -pv "compu
 === Повернуть все фотографии горизонтально ===
 *NEWDIR="rotated-$(date "+%F-%H-%M-%S")"; mkdir -pv "${NEWDIR}"; mkdir -pv "computed"; time for i in *.*; do echo $i; /usr/bin/time --format=%e magick convert -verbose -monitor "$i" -auto-orient -antialias  -rotate "-90<" -interlace JPEG -background white -quality 100 -depth 64 -sampling-factor 4:4:4 "${NEWDIR}"/"${i%.*}.jpg"; mv "$i" "computed/"; done; mv -v computed/* ./;
 
+=== Повернуть всё вертикально ===
+<pre>
+MAX_JOBS=2; format="png"; \
+NEWDIR="vertical-$(date "+%F-%H-%M-%S")"; \
+COMPUTEDDIR="COMPUTED"; \
+mkdir -pv "$NEWDIR" "$COMPUTEDDIR"; \
+time ( for i in *.*; do \
+  if [[ -f "$i" ]]; then \
+    ( echo "   $i"; time \
+      magick "$i" -auto-orient \( -clone 0 -format "%[fx:w>h]" info: \) | grep -q 1 && ROTATE="-rotate 270" || ROTATE=""; \
+      magick "$i" -auto-orient $ROTATE \
+        -depth 8 -colorspace sRGB \
+        -background white -alpha remove -alpha off \
+        -define png:bit-depth=8 -define png:color-type=6 -define png:compression-level=9 -quality 100 \
+        "$NEWDIR/${i%.*}.$format"; \
+      mv -v "$i" "$COMPUTEDDIR/"; \
+    ) & \
+    if [[ $(jobs -r -p | wc -l) -ge $((MAX_JOBS - 1)) ]]; then wait -n; fi; \
+  fi; \
+done; wait; \
+mv -v "$COMPUTEDDIR"/* ./; \
+rmdir --verbose "$COMPUTEDDIR"; \
+echo "All jobs done"; ); \
+cd "$NEWDIR";
+</pre>
+
 == Повернуть на угол ==
 *ANGLE='1.5'; NEWDIR="render-images--$(date "+%F-%H-%M-%S")"; mkdir -pv "${NEWDIR}"; time for i in *.*; do echo $i; /usr/bin/time --format=%e  convert "$i" -antialias -interlace plane -background '#FFFFFF00' -quality 100 -flatten -rotate $ANGLE "${NEWDIR}"/"${i%.*}.png"; done; mv -v "${NEWDIR}" "images-${ANGLE}-degrees";
 
