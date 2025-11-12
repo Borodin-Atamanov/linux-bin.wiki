@@ -1493,6 +1493,32 @@ NAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA2NiAwMDAw
 MCBuIAowMDAwMDAwMTQ5IDAwMDAwIG4gCnRyYWlsZXIKCjw8Ci9Sb290IDEgMCBSCi9TaXplIDQK
 Pj4Kc3RhcnR4cmVmCjIyMQolJUVPRgo=" | base64 -di > "${NEWDIR}/1.pdf"; fi;  time for i in *.*; do echo $i; pdfattach "${NEWDIR}/1.pdf" "${i}" "${NEWDIR}/2.pdf"; rm -v "${NEWDIR}/1.pdf"; mv -v "${NEWDIR}/2.pdf" "${NEWDIR}/1.pdf"; done;
 
+=== RarJpeg - добавить бинарное вложение ко всем jpeg файлам в диркетории ===
+<pre>
+RARFILE="1v-$(date '+%F-%H-%M-%S').rar"; ln -v "/home/i/downloads/1v.kdbx" "./1v.kdbx"; rar a -m5 -ep "$RARFILE" "./1v.kdbx"; rm -vf "./1v.kdbx";
+MAX_JOBS=8; \
+format="jpeg"; \
+NEWDIR="RarJpeg-$(date "+%F-%H-%M-%S")"; \
+TEMPDIR="TEMPDIR"; COMPUTEDDIR="COMPUTED";  \
+mkdir -pv "$NEWDIR"  "$TEMPDIR" "$COMPUTEDDIR"; \
+time ( \
+for f in *.[Jj][Pp][Gg] *.[Jj][Pp][Ee][Gg]; do \
+( \
+    echo "   $f"; \
+    cat "$f" "$RARFILE" > "${NEWDIR}/${f%.*}.${format}"; \
+    mv -v "$f" "$COMPUTEDDIR/"; \
+) & \
+echo "Current jobs: $( jobs -r -p | wc -l )"; \
+if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
+done; \
+wait; \
+mv -v  "$COMPUTEDDIR"/* ./; \
+rmdir --verbose "$TEMPDIR"; \
+rmdir --verbose "$COMPUTEDDIR"; \
+echo "All jobs done"; );
+</pre>
+unrar x *.jpeg # Распаковка 
+
 === Преобразовать html в txt разными способами ===
 apt -y install lynx 
 apt -y install pandoc
