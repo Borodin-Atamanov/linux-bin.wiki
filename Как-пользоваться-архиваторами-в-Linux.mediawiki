@@ -55,6 +55,9 @@ time tar -I 'zstd -v -r --ultra --long=31 -22 --compress --threads=2 --force  --
 ==== Распаковать ====
 tar -I 'zstd -v --long=31 --decompress ' -xvf *.tar.zst
 
+=== Rar ===
+RARFILE="1v-$(date '+%F-%H-%M-%S').rar"; ln -v "/home/i/downloads/1v.kdbx" "./1v.kdbx"; rar a -m5 -ep "$RARFILE" "./1v.kdbx"; rm -vf "./1v.kdbx";
+
 [[Категория:Как]]
 [[Категория:Linux]]
 [[Категория:Ubuntu]]
