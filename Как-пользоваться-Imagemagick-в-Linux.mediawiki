@@ -687,7 +687,33 @@ echo "All jobs done"; ); cd "$NEWDIR";
 === Нормализация, сохранение в отдельную папку с качеством 94%, сохранение обработанных фотографий в папку computed, adaptive-resize для upscale, resize для downscale  ===
 *NSIZE='3840x2160!'; NSIZE='100%x100%'; NEWDIR="normalized-$(date "+%F-%H-%M-%S")"; mkdir -pv "${NEWDIR}"; mkdir -pv "computed"; time for i in *.*; do echo $i; /usr/bin/time --format=%e convert "$i" -antialias -normalize -resize ${NSIZE}\> -adaptive-resize ${NSIZE}\< -interlace plane -quality 94 -flatten "${NEWDIR}"/"${i%.*}.jpg"; mv "$i" "computed/"; done; mv -v computed/* ./;
 ==== Downscale ====
-*NSIZE='50%x'; NSIZE='1440x1440>'; NEWDIR="downscaled-$(date "+%F-%H-%M-%S")"; mkdir -pv "${NEWDIR}"; mkdir -pv "computed"; time for i in *.*; do echo $i; /usr/bin/time --format=%e magick "$i" -antialias -filter Lanczos -resize ${NSIZE} +repage  -unsharp 1.5x1+0.7+0.02 -strip -interlace JPEG -quality 75 -define jpeg:dct-method=float -interlace JPEG -sampling-factor 4:2:0 -define png:compression-level=9  "${NEWDIR}"/"${i%.*}.png"; mv "$i" "computed/"; done; mv -v computed/* ./;
+<pre>
+MAX_JOBS=8; format="jpeg"; quality=75; \
+NSIZE='50%x'; NSIZE='1440x1440>'; \
+NEWDIR="downscaled-$(date "+%F-%H-%M-%S")"; TEMPDIR="TEMPDIR"; COMPUTEDDIR="COMPUTED";  \
+mkdir -pv "$NEWDIR"  "$TEMPDIR" "$COMPUTEDDIR"; \
+time ( \
+for f in *.*[Gg]; do \
+( \
+    echo -e "\n\n\n   $f"; \
+    /usr/bin/time --format=%e magick "$f" -antialias -filter Lanczos -resize ${NSIZE} +repage \
+    -unsharp 1.5x1+0.7+0.02 \
+    -strip \
+    -type Grayscale -colorspace Gray \
+    -type TrueColor -colorspace sRGB \
+    -interlace JPEG -quality ${quality} -define jpeg:dct-method=float -interlace JPEG -sampling-factor 4:2:0 \
+    -define png:compression-level=9 "${NEWDIR}"/"${f%.*}.${format}"; \
+    mv -v "$f" "$COMPUTEDDIR/"; \
+) & \
+echo "Current jobs: $( jobs -r -p | wc -l )"; \
+if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
+done; \
+wait; \
+mv -v  "$COMPUTEDDIR"/* ./; \
+rmdir --verbose "$TEMPDIR"; \
+rmdir --verbose "$COMPUTEDDIR"; \
+echo "All jobs done"; );
+</pre>
 
 === Upscale ===
 ==== realesrgan-ncnn-vulkan x4 ====
