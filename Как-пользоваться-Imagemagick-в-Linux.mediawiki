@@ -688,9 +688,12 @@ echo "All jobs done"; ); cd "$NEWDIR";
 *NSIZE='3840x2160!'; NSIZE='100%x100%'; NEWDIR="normalized-$(date "+%F-%H-%M-%S")"; mkdir -pv "${NEWDIR}"; mkdir -pv "computed"; time for i in *.*; do echo $i; /usr/bin/time --format=%e convert "$i" -antialias -normalize -resize ${NSIZE}\> -adaptive-resize ${NSIZE}\< -interlace plane -quality 94 -flatten "${NEWDIR}"/"${i%.*}.jpg"; mv "$i" "computed/"; done; mv -v computed/* ./;
 ==== Downscale ====
 <pre>
-MAX_JOBS=8; format="jpeg"; quality=75; \
+MAX_JOBS=8; \
+format="jpeg"; \
+quality=75; \
 NSIZE='50%x'; NSIZE='1440x1440>'; \
-NEWDIR="downscaled-$(date "+%F-%H-%M-%S")"; TEMPDIR="TEMPDIR"; COMPUTEDDIR="COMPUTED";  \
+NEWDIR="downscaled-q${quality}-$(date "+%F-%H-%M-%S")"; \
+TEMPDIR="TEMPDIR"; COMPUTEDDIR="COMPUTED";  \
 mkdir -pv "$NEWDIR"  "$TEMPDIR" "$COMPUTEDDIR"; \
 time ( \
 for f in *.*[Gg]; do \
