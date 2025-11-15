@@ -1549,6 +1549,7 @@ echo "All jobs done"; );
 unrar x *.jpeg # Распаковка 
 
 === Преобразовать html в txt разными способами ===
+Прекрасно подходит для экспортированных telegram-чатов
 apt -y install lynx 
 apt -y install pandoc
 <pre>
