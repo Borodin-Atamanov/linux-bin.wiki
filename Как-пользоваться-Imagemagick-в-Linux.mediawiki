@@ -1503,7 +1503,7 @@ done;
 Все файлы в директории
 *format="pdf"; all_file="$(basename "$(pwd)").pdf"; mkdir -pv "$format"; time for i in *.*; do echo "$i"; /usr/bin/time --format=%e magick "$i" -verbose -monitor -units PixelsPerCentimeter -density 90 "$format/${i%.*}.$format"; done; cd "${format}"; time pdfunite *.pdf "${all_file}";
 === Соединить все pdf файлы в один ===
-*all_file="$(basename "$(pwd)").pdf"; echo pdfunite *.pdf "${all_file}";
+*all_file="$(basename "$(pwd)").pdf"; pdfunite *.pdf "${all_file}";
 === Разделить первый попавшийся pdf-файл на страницы ===
 *DIR='pages'; time for i in *.pdf; do echo "$i"; mkdir -pv "$DIR/$i"; pdfseparate "${i}" "$DIR/$i/%05d.pdf"; done;
 *<del>file1=$(ls  -1 | grep -i "\.pdf" | head -n 1); DIR="single-pages-pdf"; COMPUTED_DIR="computed-pdfs"; mkdir -pv "${DIR}"; COMMAND="pdfseparate \"${file1}\" \"${DIR}/pdf-$(date +%s)-%05d.pdf\""; echo "${COMMAND}"; eval "${COMMAND}"; mkdir -pv "${COMPUTED_DIR}";  mv -v "${file1}" "${COMPUTED_DIR}/${file1}";</del>
