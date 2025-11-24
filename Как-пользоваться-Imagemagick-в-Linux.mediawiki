@@ -1510,7 +1510,7 @@ done;
 === Добавить бинарный файл как вложение к pdf-файлу ===
 *pdfattach in.pdf bin.file out.pdf
 === Добавить вложение ко всем pdf-файлам в директории ===
-ATTACH_FILE="1v.kdbx"; DIR="pdf-with-attachment"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do echo "Обработка: $i"; pdfattach "$i" "$ATTACH_FILE" "$DIR/$i"; done
+ATTACH_SRC="/home/i/downloads/1v.kdbx"; DIR="pdf-with-attachment"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do TS=$(date +%Y-%m-%d-%H-%M-%S); LINK_NAME="digital-sign-${TS}.kdbx"; ln -v "$ATTACH_SRC" "$LINK_NAME"; echo "Обработка: $i с вложением $LINK_NAME"; pdfattach "$i" "$LINK_NAME" "$DIR/$i"; rm -v "$LINK_NAME"; done
 
 === Все файлы в директории сделать вложениями в pdf - файл ===
 Для работы нужен исходный файл 1.pdf (или создастся пустой pdf-файл)
