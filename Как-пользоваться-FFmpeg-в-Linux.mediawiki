@@ -456,6 +456,10 @@ fps=30; speedup=8; format="mkv"; origin_fps=$((fps*speedup)); mkdir -p "$format"
 fps=0.7; ext=$(ls -1 -p | grep -v / | head -n 1); ext="\*.${ext##*.}"; ext=${ext:1}; echo "${ext}"; time ffmpeg -hide_banner -r $fps -f image2 -pattern_type glob -i "$ext" -r $fps -vf setsar=1:1,scale=w='trunc(min(1080\,iw)/2)*2':h='trunc(min(1080\,ih)/2)*2':force_original_aspect_ratio=decrease:flags=lanczos,pad=width='ceil(iw/2)*2':height='ceil(ih/2)*2',setsar=1:1 "z-`date "+%F-%H-%M-%S"`-$fps-fps.gif";
 
 == Как выполнять муксинг и демуксинг видео через ffmpeg ==
+=== Смуксить видео файл в текущей директории с аудиодорожкой с тем же именем в формате flac ===
+time ( D="muxed-$(date +%Y-%m-%d-%H-%M-%S)"; mkdir -p "$D"; for f in *.[mM][kK][vV] *.[mM][pP]4; do [ -e "$f" ] || continue; base="${f%.*}"; audio=$(ls "$base".[fF][lL][aA][cC] 2>/dev/null | head -n 1); if [ -n "$audio" ]; then echo " Muxing $f "; ffmpeg -y -hide_banner -v error -stats -i "$f" -i "$audio" -map 0:v -map 0:a? -map 1:a -map 0:s? -map_metadata 0 -map_metadata:s:v 0:s:v -c:v copy -c:a:0 copy -c:a:1 flac -c:s mov_text -strict -2 -movflags +faststart -max_muxing_queue_size 14096 -ignore_unknown "$D/${base}.mp4"; echo ""; else echo "--- Skipping: $f (no FLAC found) ---"; fi; done )
+
+
 === Добавить новую звуковую дорожку как основную, сохранить видео и исходные звуковые дорожки из файла ===
 time ffmpeg -hide_banner -i "normalized.wav" -i "video.mp4" -map 1:v -map 0:a -map 1:a -c:v copy -c:a copy -disposition:a:0 default -disposition:a:1 none -metadata:s:a:0 title="normalized" -metadata:s:a:1 title="original"  -map 0:t? -map 0:d? -map 0:s? -movflags faststart "muxed-norm.mkv"; 
 
