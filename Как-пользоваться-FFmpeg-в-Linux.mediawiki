@@ -457,7 +457,7 @@ fps=0.7; ext=$(ls -1 -p | grep -v / | head -n 1); ext="\*.${ext##*.}"; ext=${ext
 
 == Как выполнять муксинг и демуксинг видео через ffmpeg ==
 === Смуксить видео файл в текущей директории с аудиодорожкой с тем же именем в формате flac ===
-time ( D="muxed-$(date +%Y-%m-%d-%H-%M-%S)"; mkdir -p "$D"; for f in *.[mM][kK][vV] *.[mM][pP]4; do [ -e "$f" ] || continue; base="${f%.*}"; audio=$(ls "$base".[fF][lL][aA][cC] 2>/dev/null | head -n 1); if [ -n "$audio" ]; then echo " Muxing $f "; ffmpeg -y -hide_banner -v error -stats -i "$f" -i "$audio" -map 0:v -map 0:a? -map 1:a -map 0:s? -map_metadata 0 -map_metadata:s:v 0:s:v -c:v copy -c:a:0 copy -c:a:1 flac -c:s mov_text -strict -2 -movflags +faststart -max_muxing_queue_size 14096 -ignore_unknown "$D/${base}.mp4"; echo ""; else echo "--- Skipping: $f (no FLAC found) ---"; fi; done )
+time ( D="muxed-$(date +%Y-%m-%d-%H-%M-%S)"; mkdir -p "$D"; for f in *.[mM][kK][vV] *.[mM][pP]4; do [ -e "$f" ] || continue; base="${f%.*}"; audio=$(ls "$base".[fF][lL][aA][cC] 2>/dev/null | head -n 1); if [ -n "$audio" ]; then echo "--- Muxing: $f (Replacing audio with FLAC) ---"; ffmpeg -y -hide_banner -v error -stats -i "$f" -i "$audio" -map 0:v -map 1:a -map 0:s? -map_metadata 0 -map_metadata:s:v 0:s:v -map_metadata:s:a:0 1:s:a:0 -c:v copy -c:a flac -c:s mov_text -strict -2 -movflags +faststart -max_muxing_queue_size 14096 -ignore_unknown "$D/${base}.mp4"; echo ""; else echo "--- Skipping: $f (no FLAC found) ---"; fi; done )
 
 
 === Добавить новую звуковую дорожку как основную, сохранить видео и исходные звуковые дорожки из файла ===
