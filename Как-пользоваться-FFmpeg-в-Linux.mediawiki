@@ -848,6 +848,11 @@ time ffmpeg -y  -hide_banner -i in.wav -lavfi showwavespic=s=1920x1080:split_cha
 
 *time ffmpeg  -hide_banner -f image2 -i magnitude/%05d.png -f image2 -i phase/%05d.png -lavfi spectrumsynth=channels=2:sample_rate=44100:win_func=hann:overlap=0.875:slide=fullframe output.wav
 
+== Отрезать 6,409 секунд в начале и в конце аудиофайлов ==
+*Убирает джинглы auphonic.com - сервис для улучшения аудио
+time ( D="cutted-$(date +%Y-%m-%d-%H-%M-%S)"; mkdir -p "$D"; S=6.409; E=6.409; for f in *.flac; do echo "  
+ $f "; dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f"); stop=$(echo "$dur - $E" | bc); ffmpeg -y -hide_banner -v error -stats -i "$f" -ss "$S" -to "$stop" "$D/$f"; echo ""; done )
+
 == Провести нормализацию звука ==
 (преобразует частоту дискредитации в 48kHz, если не указывать - получится 192kHz)
 *time ffmpeg  -hide_banner -i a.wav -af "loudnorm=I=-7,aresample=48000"  -acodec pcm_s24le b.wav
