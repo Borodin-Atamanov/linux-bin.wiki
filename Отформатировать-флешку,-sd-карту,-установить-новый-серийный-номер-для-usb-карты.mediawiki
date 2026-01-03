@@ -20,7 +20,7 @@
 mkexfatfs  [ -i volume-id ] [ -n volume-name ] [ -p partition-first-sector ] [ -s sectors-per-cluster ] [ -V] device
 
 == Сделать загрузочную флешку с kubuntu ==
-dd if=kubuntu-28.04.3-desktop-amd64.iso of=/dev/sdX bs=1M status=progress
+dd if=kubuntu-28.04.3-desktop-amd64.iso of=/dev/sdX bs=4M status=progress oflag=direct
 
 == Сделать загрузочную Windows флешку из iso-образа ==
  ./woeusb-5.1.2.bash --verbose --label win10usb --target-filesystem FAT --device win11.iso /dev/sdX
