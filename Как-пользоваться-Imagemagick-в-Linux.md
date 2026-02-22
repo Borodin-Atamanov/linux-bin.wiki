@@ -2331,17 +2331,14 @@ MAX_JOBS=16; \
 NEWDIR="jsonexif/"; \
 mkdir -pv "$NEWDIR"; \
 time ( for i in *.*; do ( echo "   $i"; \
-exiftool -all:all -q --binary -extractEmbedded -json "${i}" > "$NEWDIR/${i%.*}.json"; \
+exiftool -all:all -q --binary -extractEmbedded -struct -json "${i}" > "$NEWDIR/${i%.*}.json"; \
 ) & \
 echo "Current jobs: $( jobs -r -p | wc -l )"; \
 if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
 done; wait; \
 echo "All jobs done"; );
-</pre>
-
-=== Удаление лишних строк из exif-данных в json файлах ===
-Delete stings contains some special data from json-exif files
-<pre>
+cd "${NEWDIR}";
+echo "Удаление лишних строк из exif-данных в json файлах";
 time for i in *.json; do echo "$i";
 sed -i.bak '
 /FileName/d
@@ -2360,7 +2357,9 @@ sed -i.bak '
 /FileAccessDate/d
 /FileInodeChangeDate/d
 ' "$i";
-done</pre>
+done;
+cd ..
+</pre>
 
 === Импорт exif-данных из json-файлов в файлы ===
 <pre>
