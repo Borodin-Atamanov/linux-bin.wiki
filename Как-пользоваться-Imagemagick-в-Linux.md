@@ -2341,8 +2341,26 @@ echo "All jobs done"; );
 
 === Удаление лишних строк из exif-данных в json файлах ===
 Delete stings contains some special data from json-exif files
-<pre>time for i in *.json; do echo $i;  sed -i.bak '/FileName/d; /SourceFile/d; /FileType/d; /FileTypeExtension/d; /MIMEType/d; /MajorBrand/d; /Directory/d; /ExifToolVersion/d; /FileSize/d; /FileModifyDate/d; /MediaDataSize/d; /MediaDataOffset/d;  ' "${i}"; done;
-</pre>
+<pre>
+time for i in *.json; do echo "$i";
+sed -i.bak '
+/FileName/d
+/SourceFile/d
+/Directory/d
+/MajorBrand/d
+/FileType/d
+/FileTypeExtension/d
+/MIMEType/d
+/ExifToolVersion/d
+/FileSize/d
+/FileModifyDate/d
+/MediaDataSize/d
+/MediaDataOffset/d
+/FilePermissions/d
+/FileAccessDate/d
+/FileInodeChangeDate/d
+' "$i";
+done</pre>
 
 === Импорт exif-данных из json-файлов в файлы ===
 <pre>
