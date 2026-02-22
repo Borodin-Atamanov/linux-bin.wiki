@@ -2379,6 +2379,21 @@ done; wait; \
 echo "All jobs done"; );
 </pre>
 
+=== Записать определённую дату в метаданные всех файлов в директории ===
+<pre>
+MAX_JOBS=16; \
+FIXED_DATE="2037:09:23 11:04:20"; \
+NEWDIR="new_dates-$(date "+%F-%H-%M-%S")"; \
+mkdir -pv "$NEWDIR"; \
+time ( for i in *.*; do ( echo "   $i"; \
+exiftool -m -q -Time:All="$FIXED_DATE" -FileModifyDate="$FIXED_DATE" -FileCreateDate="$FIXED_DATE" -FileAccessDate="$FIXED_DATE" -o "$NEWDIR/${i}" "${i}"; \
+) & \
+echo "Current jobs: $( jobs -r -p | wc -l )"; \
+if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
+done; wait; \
+echo "All jobs done"; );
+</pre>
+
 === Написать некоторые exif данные текстом поверх каждой фотографии ===
 NEWDIR="GPStext"; mkdir -pv $NEWDIR;  time for i in *.*; do echo $i; { echo -e "\ndigital-artist@Borodin-Atamanov.ru"; exiftool -veryShort "${i}" | grep -E 'ExposureTime|SubSecModifyDate|GPSAltitude|GPSLatitude|GPSLongitude'; } | grep -v -E 'Ref|GPSAltitudeRef'| magick convert  "$i" -auto-orient -channel rgba -gravity north-west -strokewidth 1 -pointsize 77 -font Helvetica -background '#ABC0' -stroke '#000F' -fill '#FFFF'  label:@-   -composite -verbose -monitor -quality 100 -sampling-factor 4:4:4 "${NEWDIR}/${i}"; done;
 
