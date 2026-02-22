@@ -2340,6 +2340,7 @@ echo "All jobs done"; );
 cd "${NEWDIR}";
 echo "Удаление лишних строк из exif-данных в json файлах";
 time for i in *.json; do echo "$i";
+cp "$i" "${i}.backup"; \
 sed -i.bak '
 /FileName/d
 /SourceFile/d
@@ -2356,6 +2357,9 @@ sed -i.bak '
 /FilePermissions/d
 /FileAccessDate/d
 /FileInodeChangeDate/d
+/PDFVersion/d
+/CreateDate/d
+/ModifyDate/d
 ' "$i";
 done;
 cd ..
