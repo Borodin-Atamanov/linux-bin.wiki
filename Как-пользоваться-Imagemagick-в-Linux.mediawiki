@@ -1525,6 +1525,14 @@ Pj4Kc3RhcnR4cmVmCjIyMQolJUVPRgo=" | base64 -di > "${NEWDIR}/1.pdf"; fi;  time fo
 ==== Добавить как вложения все файлы в директории в 1.pdf ====
 NEWDIR="pdf-with-attach"; mkdir -pv "${NEWDIR}"; mv -v 1.pdf "${NEWDIR}/1.pdf"; time for i in *.*; do echo $i; pdfattach "${NEWDIR}/1.pdf" "${i}" "${NEWDIR}/2.pdf"; rm -v "${NEWDIR}/1.pdf"; mv -v "${NEWDIR}/2.pdf" "${NEWDIR}/1.pdf"; done; 
 
+=== Собирает сводку метаданных всех PDF в один лог-файл через pdfinfo ===
+
+```bash
+LOG="all_pdf_metadata.log"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; echo -e "\n=== $i ===" >> "$LOG"; pdfinfo "$i" >> "$LOG"; done
+
+```
+
+
 === RarJpeg - добавить бинарное вложение ко всем jpeg файлам в диркетории ===
 <pre>
 RARFILE="1v-$(date '+%F-%H-%M-%S').rar"; ln -v "/home/i/downloads/1v.kdbx" "./1v.kdbx"; rar a -m5 -ep "$RARFILE" "./1v.kdbx"; rm -vf "./1v.kdbx";
