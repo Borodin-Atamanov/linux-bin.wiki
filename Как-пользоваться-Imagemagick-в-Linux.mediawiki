@@ -1525,6 +1525,23 @@ Pj4Kc3RhcnR4cmVmCjIyMQolJUVPRgo=" | base64 -di > "${NEWDIR}/1.pdf"; fi;  time fo
 ==== Добавить как вложения все файлы в директории в 1.pdf ====
 NEWDIR="pdf-with-attach"; mkdir -pv "${NEWDIR}"; mv -v 1.pdf "${NEWDIR}/1.pdf"; time for i in *.*; do echo $i; pdfattach "${NEWDIR}/1.pdf" "${i}" "${NEWDIR}/2.pdf"; rm -v "${NEWDIR}/1.pdf"; mv -v "${NEWDIR}/2.pdf" "${NEWDIR}/1.pdf"; done; 
 
+=== Выгружает все метаданные из PDF через pdftk и exiftool в текстовые файлы ===
+<pre>DIR="exported-metadata"; mkdir -pv "$DIR"; \
+for f in *.[Pp][Dd][Ff]; do \
+echo "$f"; \
+pdftk "$f" dump_data output "$DIR/${f%.*}.pdftk.txt"; \
+exiftool -v -a -u -g1 -j "$f" > "$DIR/${f%.*}.exiftool.txt"; \
+done;</pre>
+
+=== Создает новую директорию и собирает PDF, последовательно вшивая отредактированные метаданные ===
+<pre>SRC_DIR="exported-metadata"; NEWDIR="pdf-imported-metadata-$(date "+%F-%H-%M-%S")"; mkdir -pv "$NEWDIR"; \
+for f in *.[Pp][Dd][Ff]; do \
+echo "$f"; \
+cp -v "$f" "$NEWDIR/$f"; \
+[[ -f "$SRC_DIR/${f%.*}.pdftk.txt" ]] && pdftk "$NEWDIR/$f" update_info "$SRC_DIR/${f%.*}.pdftk.txt" output "$NEWDIR/tmp_$f" && mv -f "$NEWDIR/tmp_$f" "$NEWDIR/$f"; \
+[[ -f "$SRC_DIR/${f%.*}.exiftool.txt" ]] && exiftool -v -m -overwrite_original -json="$SRC_DIR/${f%.*}.exiftool.txt" "$NEWDIR/$f"; \
+done;</pre>
+
 === Собирает сводку метаданных всех PDF в один лог-файл через pdfinfo ===
 LOG="all_pdf_metadata.log"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; echo -e "\n=== $i ===" >> "$LOG"; pdfinfo "$i" >> "$LOG"; done
 
