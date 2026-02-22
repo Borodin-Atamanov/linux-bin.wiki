@@ -1526,26 +1526,25 @@ Pj4Kc3RhcnR4cmVmCjIyMQolJUVPRgo=" | base64 -di > "${NEWDIR}/1.pdf"; fi;  time fo
 NEWDIR="pdf-with-attach"; mkdir -pv "${NEWDIR}"; mv -v 1.pdf "${NEWDIR}/1.pdf"; time for i in *.*; do echo $i; pdfattach "${NEWDIR}/1.pdf" "${i}" "${NEWDIR}/2.pdf"; rm -v "${NEWDIR}/1.pdf"; mv -v "${NEWDIR}/2.pdf" "${NEWDIR}/1.pdf"; done; 
 
 === Собирает сводку метаданных всех PDF в один лог-файл через pdfinfo ===
-<pre>LOG="all_pdf_metadata.log"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; echo -e "\n=== $i ===" >> "$LOG"; pdfinfo "$i" >> "$LOG"; done</pre>
+LOG="all_pdf_metadata.log"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; echo -e "\n=== $i ===" >> "$LOG"; pdfinfo "$i" >> "$LOG"; done
 
 === Создает подробный текстовый дамп метаданных для каждого PDF через exiftool ===
-<pre>DIR="exiftool-dumps"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; exiftool -v -G1 "$i" > "{i%.*}.txt"; done</pre>
+DIR="exiftool-dumps"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; exiftool -v -G1 "$i" > "{i%.*}.txt"; done
 
 === Выгружает сырые метаданные в формате для редактирования через pdftk ===
-<pre>DIR="pdftk-data"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; pdftk "$i" dump_data output "{i%.*}-info.txt"; done</pre>
+DIR="pdftk-data"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; pdftk "$i" dump_data output "{i%.*}-info.txt"; done
 
 === Изменяет конкретные теги (Автор, Заголовок) и сохраняет копии через exiftool ===
-<pre>DIR="pdf-modified"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; exiftool -v -Author="New Author" -Title="Updated Document" -o "$DIR/$i" "$i"; done</pre>
+DIR="pdf-modified"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; exiftool -v -Author="New Author" -Title="Updated Document" -o "$DIR/$i" "$i"; done
 
 === Безопасно очищает все метаданные и переносит чистые файлы в новую папку через mat2 ===
-<pre>DIR="pdf-mat2-clean"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; mat2 --verbose "{i%.*}.cleaned.pdf" "$DIR/$i" 2>/dev/null; done</pre>
+DIR="pdf-mat2-clean"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; mat2 --verbose "{i%.*}.cleaned.pdf" "$DIR/$i" 2>/dev/null; done
 
 === Жестко удаляет все возможные метаданные (включая XMP) через exiftool ===
-<pre>DIR="pdf-exiftool-clean"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; exiftool -v -all:all= -xmp:all= -o "$DIR/$i" "$i"; done</pre>
+DIR="pdf-exiftool-clean"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; exiftool -v -all:all= -xmp:all= -o "$DIR/$i" "$i"; done
 
 === Пересоздаёт каждый pdf через Ghostscript чтобы очистить от метаданных ===
-<pre>DIR="pdf-gs-rebuilt"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; gs -dSAFER -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -sOutputFile="$DIR/$i" "$i"; done</pre>
-
+DIR="pdf-gs-rebuilt"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do [ -f "$i" ] || continue; echo "$i"; gs -dSAFER -dBATCH -dNOPAUSE -sDEVICE=pdfwrite -sOutputFile="$DIR/$i" "$i"; done
 
 === RarJpeg - добавить бинарное вложение ко всем jpeg файлам в диркетории ===
 <pre>
