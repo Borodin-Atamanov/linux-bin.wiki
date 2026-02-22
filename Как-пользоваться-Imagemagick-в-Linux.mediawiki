@@ -2325,13 +2325,13 @@ done; wait; \
 echo "All jobs done"; );
 </pre>
 
-=== Экспорт в json-файлы ===
+=== Экспорт exif метаданных в json-файлы ===
 <pre>
 MAX_JOBS=16; \
 NEWDIR="jsonexif/"; \
 mkdir -pv "$NEWDIR"; \
 time ( for i in *.*; do ( echo "   $i"; \
-exiftool -all:all -b -extractEmbedded -json "${i}" > "$NEWDIR/${i%.*}.json"; \
+exiftool -all:all -q --binary -extractEmbedded -json "${i}" > "$NEWDIR/${i%.*}.json"; \
 ) & \
 echo "Current jobs: $( jobs -r -p | wc -l )"; \
 if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
@@ -2343,13 +2343,13 @@ echo "All jobs done"; );
 Delete stings contains some special data from json-exif files
 *time for i in *.json; do echo $i;  sed -i.bak '/FileName/d; /SourceFile/d; /FileType/d; /FileTypeExtension/d; /MIMEType/d; /MajorBrand/d; /Directory/d; /ExifToolVersion/d; /FileSize/d; /FileModifyDate/d; /MediaDataSize/d; /MediaDataOffset/d;  ' "${i}"; done;
 
-=== Импорт exif-данных из json-файлов в изображения ===
+=== Импорт exif-данных из json-файлов в файлы ===
 <pre>
 MAX_JOBS=16; \
-NEWDIR="jsonexif/"; \
+SRCDIR="jsonexif/"; \
 mkdir -pv "$NEWDIR"; \
 time ( for i in *.*; do ( echo "   $i"; \
-exiftool -overwrite_original -j+="jsonexif/${i%.*}.json" "${i}";  \
+exiftool -verbose5 -overwrite_original -j+="${SRCDIR}/${i%.*}.json" "${i}";  \
 ) & \
 echo "Current jobs: $( jobs -r -p | wc -l )"; \
 if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
