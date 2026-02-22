@@ -2325,7 +2325,7 @@ done; wait; \
 echo "All jobs done"; );
 </pre>
 
-=== Экспорт exif метаданных в json-файлы ===
+=== Экспорт exif метаданных в json-файлы 222 ===
 <pre>
 MAX_JOBS=16; \
 NEWDIR="jsonexif/"; \
