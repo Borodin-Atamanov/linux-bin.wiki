@@ -1523,7 +1523,9 @@ MCBuIAowMDAwMDAwMTQ5IDAwMDAwIG4gCnRyYWlsZXIKCjw8Ci9Sb290IDEgMCBSCi9TaXplIDQK
 Pj4Kc3RhcnR4cmVmCjIyMQolJUVPRgo=" | base64 -di > "${NEWDIR}/1.pdf"; fi;  time for i in *.*; do echo $i; pdfattach "${NEWDIR}/1.pdf" "${i}" "${NEWDIR}/2.pdf"; rm -v "${NEWDIR}/1.pdf"; mv -v "${NEWDIR}/2.pdf" "${NEWDIR}/1.pdf"; done;
 
 ==== Добавить как вложения все файлы в директории в 1.pdf ====
+<pre>
 NEWDIR="pdf-with-attach"; mkdir -pv "${NEWDIR}"; mv -v 1.pdf "${NEWDIR}/1.pdf"; time for i in *.*; do echo $i; pdfattach "${NEWDIR}/1.pdf" "${i}" "${NEWDIR}/2.pdf"; rm -v "${NEWDIR}/1.pdf"; mv -v "${NEWDIR}/2.pdf" "${NEWDIR}/1.pdf"; done; 
+</pre>
 
 === Выгружает все метаданные из PDF через pdftk и exiftool в текстовые файлы ===
 <pre>DIR="exported-metadata"; mkdir -pv "$DIR"; \
