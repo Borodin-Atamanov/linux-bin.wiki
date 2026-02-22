@@ -2383,10 +2383,12 @@ echo "All jobs done"; );
 <pre>
 MAX_JOBS=16; \
 FIXED_DATE="2037:09:23 11:04:20"; \
+T_DATE="${FIXED_DATE//:/}"; T_DATE="${T_DATE/ /}"; TOUCH_DATE="${T_DATE:0:12}.${T_DATE:12:2}"; \
 NEWDIR="new_dates-$(date "+%F-%H-%M-%S")"; \
 mkdir -pv "$NEWDIR"; \
 time ( for i in *.*; do ( echo "   $i"; \
-exiftool -m -q -Time:All="$FIXED_DATE" -FileModifyDate="$FIXED_DATE" -FileCreateDate="$FIXED_DATE" -FileAccessDate="$FIXED_DATE" -o "$NEWDIR/${i}" "${i}"; \
+exiftool -m -q -Time:All="$FIXED_DATE" -o "$NEWDIR/${i}" "${i}"; \
+touch -a -m -t "$TOUCH_DATE" "$NEWDIR/${i}"; \
 ) & \
 echo "Current jobs: $( jobs -r -p | wc -l )"; \
 if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
