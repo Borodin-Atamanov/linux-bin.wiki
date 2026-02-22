@@ -2326,7 +2326,6 @@ echo "All jobs done"; );
 </pre>
 
 === Экспорт exif метаданных в json-файлы 222 ===
-<pre>
 MAX_JOBS=16; \
 NEWDIR="jsonexif/"; \
 mkdir -pv "$NEWDIR"; \
@@ -2337,7 +2336,6 @@ echo "Current jobs: $( jobs -r -p | wc -l )"; \
 if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
 done; wait; \
 echo "All jobs done"; );
-</pre>
 
 === Удаление лишних строк из exif-данных в json файлах ===
 Delete stings contains some special data from json-exif files
