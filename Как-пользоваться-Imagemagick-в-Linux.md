@@ -1500,15 +1500,21 @@ done;
 </pre>
 
 == Преобразовать в pdf ==
-Все файлы в директории
-*format="pdf"; all_file="$(basename "$(pwd)").pdf"; mkdir -pv "$format"; time for i in *.*; do echo "$i"; /usr/bin/time --format=%e magick "$i" -verbose -monitor -units PixelsPerCentimeter -density 90 "$format/${i%.*}.$format"; done; cd "${format}"; time pdfunite *.pdf "${all_file}";
+<pre>
+format="pdf"; all_file="$(basename "$(pwd)").pdf"; mkdir -pv "$format"; time for i in *.*; do echo "$i"; /usr/bin/time --format=%e magick "$i" -verbose -monitor -units PixelsPerCentimeter -density 90 "$format/${i%.*}.$format"; done; cd "${format}"; time pdfunite *.pdf "${all_file}";
+</pre>
+
 === Соединить все pdf файлы в один ===
-*all_file="$(basename "$(pwd)").pdf"; pdfunite *.pdf "${all_file}";
+<pre>all_file="$(basename "$(pwd)").pdf"; pdfunite *.pdf "${all_file}";</pre>
+
 === Разделить первый попавшийся pdf-файл на страницы ===
-*DIR='pages'; time for i in *.pdf; do echo "$i"; mkdir -pv "$DIR/$i"; pdfseparate "${i}" "$DIR/$i/%05d.pdf"; done;
+<pre>DIR='pages'; time for i in *.pdf; do echo "$i"; mkdir -pv "$DIR/$i"; pdfseparate "${i}" "$DIR/$i/%05d.pdf"; done;</pre>
+
 *<del>file1=$(ls  -1 | grep -i "\.pdf" | head -n 1); DIR="single-pages-pdf"; COMPUTED_DIR="computed-pdfs"; mkdir -pv "${DIR}"; COMMAND="pdfseparate \"${file1}\" \"${DIR}/pdf-$(date +%s)-%05d.pdf\""; echo "${COMMAND}"; eval "${COMMAND}"; mkdir -pv "${COMPUTED_DIR}";  mv -v "${file1}" "${COMPUTED_DIR}/${file1}";</del>
+
 === Добавить бинарный файл как вложение к pdf-файлу ===
 *pdfattach in.pdf bin.file out.pdf
+
 === Добавить вложение ко всем pdf-файлам в директории ===
 ATTACH_SRC="/home/i/downloads/1v.kdbx"; DIR="pdf-with-attachment"; mkdir -pv "$DIR"; for i in *.[Pp][Dd][Ff]; do TS=$(date +%Y-%m-%d-%H-%M-%S); LINK_NAME="digital-sign-${TS}.kdbx"; ln -v "$ATTACH_SRC" "$LINK_NAME"; echo "Обработка: $i с вложением $LINK_NAME"; pdfattach "$i" "$LINK_NAME" "$DIR/$i"; rm -v "$LINK_NAME"; done
 
