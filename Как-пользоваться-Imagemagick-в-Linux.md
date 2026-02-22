@@ -2274,7 +2274,7 @@ for i in *.*; do magick identify -verbose "${i}"; done;
  convert -list font
  convert -list font | grep Arial
 
-== Экспорт и импорт exif из фотографий, видео ==
+== Экспорт и импорт exif из фотографий, видео, pdf документов ==
 === Показать некоторые exif-даннные ===
 *time for i in *.*; do echo $i; { echo "digital-artist@Borodin-Atamanov.ru"; exiftool -veryShort "${i}" | grep -E 'ExposureTime|SubSecModifyDate|GPSAltitude|GPSLatitude|GPSLongitude'; } | grep -v -E 'Ref|GPSAltitudeRef'; done;
 
@@ -2365,10 +2365,10 @@ done</pre>
 === Импорт exif-данных из json-файлов в файлы ===
 <pre>
 MAX_JOBS=16; \
-SRCDIR="jsonexif/"; \
+NEWDIR="exif-updated-$(date "+%F-%H-%M-%S")"; \
 mkdir -pv "$NEWDIR"; \
 time ( for i in *.*; do ( echo "   $i"; \
-exiftool -verbose5 -overwrite_original -j+="${SRCDIR}/${i%.*}.json" "${i}";  \
+exiftool -v -json="jsonexif/${i%.*}.json" -o "$NEWDIR/${i}" "${i}"; \
 ) & \
 echo "Current jobs: $( jobs -r -p | wc -l )"; \
 if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
