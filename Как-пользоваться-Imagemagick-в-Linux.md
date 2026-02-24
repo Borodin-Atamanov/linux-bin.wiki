@@ -1533,6 +1533,23 @@ Pj4Kc3RhcnR4cmVmCjIyMQolJUVPRgo=" | base64 -di > "${NEWDIR}/1.pdf"; fi;  time fo
 NEWDIR="pdf-with-attach"; mkdir -pv "${NEWDIR}"; mv -v 1.pdf "${NEWDIR}/1.pdf"; time for i in *.*; do echo $i; pdfattach "${NEWDIR}/1.pdf" "${i}" "${NEWDIR}/2.pdf"; rm -v "${NEWDIR}/1.pdf"; mv -v "${NEWDIR}/2.pdf" "${NEWDIR}/1.pdf"; done; 
 </pre>
 
+=== Зашифровать все pdf файлы в директории через AES 256 ===
+<pre>
+MAX_JOBS=1; \
+read -s -p "Введите пароль для шифрования: " PDF_PASS; echo; \
+NEWDIR="encrypted-pdfs-$(date "+%F-%H-%M-%S")"; \
+mkdir -pv "$NEWDIR"; \
+time ( for i in *.[Pp][Dd][Ff]; do \
+( echo "   Шифрую: $i"; \
+qpdf --verbose --progress --keep-files-open=y --password-mode=auto --linearize --remove-restrictions --compress-streams=y --recompress-flate --compression-level=9 --normalize-content=y --encrypt --user-password="$PDF_PASS" --owner-password="$PDF_PASS" --bits=256 -- "$i" "$NEWDIR/$i"; \
+) & \
+echo "Current jobs: $( jobs -r -p | wc -l )"; \
+if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
+done; wait; \
+echo "All jobs done"; ); \
+unset PDF_PASS;
+</pre>
+
 === Выгружает все метаданные из PDF через pdftk и exiftool в текстовые файлы ===
 <pre>DIR="exported-metadata"; mkdir -pv "$DIR"; \
 for f in *.[Pp][Dd][Ff]; do \
