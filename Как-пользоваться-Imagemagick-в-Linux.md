@@ -1541,7 +1541,9 @@ NEWDIR="encrypted-pdfs-$(date "+%F-%H-%M-%S")"; \
 mkdir -pv "$NEWDIR"; \
 time ( for i in *.[Pp][Dd][Ff]; do \
 ( echo "   Шифрую: $i"; \
-qpdf --verbose --progress --keep-files-open=y --password-mode=auto --linearize --remove-restrictions --compress-streams=y --recompress-flate --compression-level=9 --normalize-content=y --encrypt --user-password="$PDF_PASS" --owner-password="$PDF_PASS" --bits=256 -- "$i" "$NEWDIR/$i"; \
+qpdf --verbose --keep-files-open=y --password-mode=auto --linearize \
+ --remove-restrictions --compress-streams=y --recompress-flate --compression-level=9 --normalize-content=y \
+ --encrypt --user-password="$PDF_PASS" --owner-password="$PDF_PASS" --bits=256 -- "$i" "$NEWDIR/$i"; \
 ) & \
 echo "Current jobs: $( jobs -r -p | wc -l )"; \
 if [[ $(jobs -r -p | wc -l) -ge $(( $MAX_JOBS - 1 )) ]]; then wait -n; fi; \
