@@ -81,9 +81,9 @@ NEWDIR="$HOME/screenshots/"; CUR_RESOLUTION=`xdpyinfo | grep 'dimensions:'|awk '
 spectacle --background --fullscreen --nonotify --output screenshot.png
 
 ==== Сохранять скриншот только если что-то изменилось на экране Wayland, KDE Kubuntu ====
-```
+<pre>
 NEWDIR="$HOME/screenshots/"; echo "$NEWDIR"; min_diff=0.997; mkdir -p $NEWDIR; cd $NEWDIR; while true; do sleep 2; echo ""; echo "`date +%Y-%m-%d-%H-%M-%S`"; next_file=$(($(find . -type f -name "*-screen.png" | wc -l)+1)); next_file="$(printf %010d $next_file)"; next_file="$next_file-screen.png"; echo $next_file; spectacle --background --fullscreen --nonotify --output "$next_file"; diff_command="compare -metric NCC $prev_file $next_file -compose src QQQ-diff.png"; raw_difference=$(($diff_command) 2>&1); difference=$(echo "$raw_difference" | grep -oP '\(\K[0-9.]+(?=\))'); echo -n ""; echo mv "QQQ-diff.png" "diff-$raw_difference.png"; if [[ "$prev_file" != "$next_file" ]] && [[ 1 -eq "$(echo "${difference} > ${min_diff}" | bc)" ]] && [[ -f "$prev_file" ]] && [[ -f "$next_file" ]]; then echo -n ""; echo "Delete $next_file, 'cause $prev_file == $next_file)"; rm "$next_file"; sleep 0; else echo "$raw_difference - It's new! Better than $min_diff"; prev_file=$next_file; fi; done;
-```
+</pre>
 
 === Сохранять скриншот в jpg ===
 *fps=0.1; ffmpeg_path='ffmpeg'; NEWDIR="$HOME/screencasts/"; CUR_RESOLUTION=`xdpyinfo | grep 'dimensions:'|awk '{print $2}'`; echo $CUR_RESOLUTION; mkdir -p "$NEWDIR"; cd "$NEWDIR"; sleep 1; timeout 72000 ${ffmpeg_path} -r ${fps} -f x11grab -s $CUR_RESOLUTION -i :0.0 -vf null,pp=ac/dr/ha/va -af anull  -qscale:v 31 -f image2 $NEWDIR$(printf "%06d" $(($(find . -type f -name "*.*" | wc -l)+1)))-screencast-%08d.jpg
