@@ -82,7 +82,32 @@ spectacle --background --fullscreen --nonotify --output screenshot.png
 
 ==== Сохранять скриншот только если что-то изменилось на экране Wayland, KDE Kubuntu ====
 <pre>
-NEWDIR="$HOME/screenshots/"; echo "$NEWDIR"; min_diff=0.997; mkdir -p $NEWDIR; cd $NEWDIR; while true; do sleep 2; echo ""; echo "`date +%Y-%m-%d-%H-%M-%S`"; next_file=$(($(find . -type f -name "*-screen.png" | wc -l)+1)); next_file="$(printf %010d $next_file)"; next_file="$next_file-screen.png"; echo $next_file; spectacle --background --fullscreen --nonotify --output "$next_file"; diff_command="compare -metric NCC $prev_file $next_file -compose src QQQ-diff.png"; raw_difference=$(($diff_command) 2>&1); difference=$(echo "$raw_difference" | grep -oP '\(\K[0-9.]+(?=\))'); echo -n ""; echo mv "QQQ-diff.png" "diff-$raw_difference.png"; if [[ "$prev_file" != "$next_file" ]] && [[ 1 -eq "$(echo "${difference} > ${min_diff}" | bc)" ]] && [[ -f "$prev_file" ]] && [[ -f "$next_file" ]]; then echo -n ""; echo "Delete $next_file, 'cause $prev_file == $next_file)"; rm "$next_file"; sleep 0; else echo "$raw_difference - It's new! Better than $min_diff"; prev_file=$next_file; fi; done;
+#!/bin/bash
+max_diff=0.025;
+NEWDIR="$HOME/screenshots/"; echo "$NEWDIR";
+mkdir -p "$NEWDIR"; cd "$NEWDIR";
+while true; do
+  sleep 2
+  echo ""
+  echo "$(date +%Y-%m-%d-%H-%M-%S)"
+  next_file=$(($(find . -type f -name "*-screen.png" | wc -l)+1))
+  next_file="$(printf %010d "$next_file")"
+  next_file="$next_file-screen.png"
+  echo "$next_file"
+  spectacle --background --fullscreen --nonotify --output "$next_file" > /dev/null
+
+  raw_difference=$(compare -metric NCC "$prev_file" "$next_file" QQQ-diff.png 2>&1 < /dev/null)
+  difference=$(echo "$raw_difference" | grep -oE '\(([0-9.]+)\)' | tr -d '()')
+
+  if [[ -n "$difference" ]] && [[ "$prev_file" != "$next_file" ]] && [[ -f "$prev_file" ]] && [[ 1 -eq "$(echo "${difference} < ${max_diff}" | bc)" ]]; then
+    echo "Delete $next_file, 'cause ${difference}  <= ${max_diff})"
+    rm "$next_file"
+  else
+    echo "$raw_difference - It's new! Different from $prev_file"
+    prev_file="$next_file"
+  fi
+  rm -f QQQ-diff.png
+done
 </pre>
 
 === Сохранять скриншот в jpg ===
