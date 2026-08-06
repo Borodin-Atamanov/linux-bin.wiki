@@ -1,3 +1,5 @@
+https://raw.githubusercontent.com/wiki/Borodin-Atamanov/linux-bin/%D0%9A%D0%B0%D0%BA-%D0%BF%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D1%8C%D1%81%D1%8F-FFmpeg-%D0%B2-Linux.md
+
 == Попробовать ==
 
 *ffmpeg -hide_banner -i stereo-norm.wav -af silencedetect=n=-5dB:d=1 -f null -
