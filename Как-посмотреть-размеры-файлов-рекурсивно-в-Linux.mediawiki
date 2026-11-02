@@ -60,6 +60,11 @@
 
 А если надо освободить свободное место надо использовать ncdu
 
+== Рекурсивно посчитать хеш-суммы ==
+ find . -type f -exec sha256sum {} + | tee /dev/fd/2 | tee /tmp/filemd5-before-sort-`basename \`pwd\``-files-`date "+%F-%H-%M-%S"`.txt | sort -k2 > 777-sha256-`basename \`pwd\``-`date "+%F-%H-%M-%S"`.txt
+
+ find . -type f -exec md5sum {} + | tee /dev/fd/2 | tee /tmp/filemd5-before-sort-`basename \`pwd\``-files-`date "+%F-%H-%M-%S"`.txt | sort -k2 > 777-md5sum-`basename \`pwd\``-`date "+%F-%H-%M-%S"`.txt
+
 == См. также ==
 [[Скрипт рекурсивного сканирования размеров директорий]]
 
